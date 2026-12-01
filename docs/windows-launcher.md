@@ -88,7 +88,7 @@ negative tests use synthetic validator input, not claimed native evidence.
 
 | Batch | Mandatory leaves | Invocations per leaf | Package timeout |
 | --- | ---: | ---: | ---: |
-| Ordinary | 95 | 1 | 5,180 seconds |
+| Ordinary | 95 | 1 | 5,220 seconds |
 | Foreground controls | 2 | 10 | 620 seconds |
 | Startup/cancellation/deadline | 5 | 10 | 1,370 seconds |
 | Controller death | 5 | 10 | 2,870 seconds |
@@ -98,18 +98,22 @@ The ordinary batch also requires nine top-level tests; each repeated batch
 requires ten runs/passes of its corresponding top-level test. This totals 395
 mandatory leaf executions and 444 test run/pass pairs. The three nesting and
 host-denial leaves remain mandatory once and are excluded from rollback
-repetition. Churn has a warmup followed by 32 rounds, each including success,
+repetition. Churn has 32 fixed warmup rounds followed by 32 measured rounds, each including success,
 duplicate-handle rollback, resume rollback and cancellation. All transport must
 join; the warmed handle allowance remains four for runtime console/poll
-bookkeeping, with no allowed growth in copy workers.
+bookkeeping, with no allowed growth in copy workers. Warmup has a separate
+30-second execution deadline and reserves another ten seconds for cleanup and
+assertions. It never repeats until a favorable baseline is obtained. The raw
+output records initial/baseline/final handles and thread-creation records;
+thread growth is diagnostic only and cannot increase the handle allowance.
 
 Budgets are explicit in the manifest. Each ordinary case has ten seconds of
 startup allowance, five seconds each for natural drain and cleanup, and five
 seconds for joining/assertions. Death cases additionally reserve twenty seconds
 for handshakes and the fixed ten-second protected observation. Churn reserves
-32 × 4 × 20 seconds. Each batch reserves 120 seconds for compilation and the
-runner adds a 30-second command margin. Together the batches allow 14,810
-seconds; the workflow timeout is `ceil(14810 / 60) + 15 = 262` minutes, retaining
+32 × 4 × 20 seconds plus forty seconds for warmup. Each batch reserves 120 seconds for compilation and the
+runner adds a 30-second command margin. Together the batches allow 14,850
+seconds; the workflow timeout is `ceil(14850 / 60) + 15 = 263` minutes, retaining
 the prior fifteen minutes for existing acceptance. These conservative outer
 ceilings do not change the five-second assertions or protected windows.
 
@@ -156,3 +160,12 @@ The fixture now terminates flag parsing and resolves that procedure before
 importing any observation handle. Existing native ABI, context, I/O, lifetime
 and inheritance cases remain mandatory regression checks; no failed or missing
 case is accepted as evidence. Fresh exact-source native acceptance is pending.
+
+The follow-up at `d3d43341c7c442fed7819a95feb77fb0f01bdbc3`
+([Windows run 46603352540](https://github.com/Chaebin-Park/naru/actions/runs/46603352540))
+passed 94 of the 95 ordinary leaves. Churn alone failed: handles increased from
+102 to 108 after one warmup round, with goroutines unchanged at two. This does
+not establish whether the extra handles are runtime initialization or an owned
+resource leak. The fixed full-workload warmup and thread diagnostics above make
+that boundary observable without relaxing the allowance. Fresh measured churn
+and all five complete batches remain required.

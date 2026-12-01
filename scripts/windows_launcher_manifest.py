@@ -63,6 +63,7 @@ def batches(manifest):
         "startup_seconds", "natural_drain_seconds", "cleanup_seconds", "join_assertion_seconds"))
     death_case = ordinary_case + budget["protected_death_seconds"] + budget["death_handshake_seconds"]
     churn_case = budget["churn_rounds"] * budget["churn_launches_per_round"] * budget["churn_launch_seconds"]
+    churn_case += budget["churn_warmup_seconds"]
 
     def build(name, selected, count, pattern):
         expected = {}

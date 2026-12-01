@@ -241,10 +241,10 @@ func launcherNestingController(t *testing.T, mode, dir string) {
 }
 
 func launcherChurnController(t *testing.T) {
-	round := func(stage string) {
+	round := func(parent context.Context, stage string) {
 		s := launcherSpec(t, "exit", "0")
 		l := windowsLauncher{spec: s, calls: nativeWindowsCalls()}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 		defer cancel()
 		if stage == "cancel" {
 			member := l.calls.member
@@ -268,27 +268,42 @@ func launcherChurnController(t *testing.T) {
 		}
 	}
 	stages := []string{"success", "duplicate_handle", "resume", "cancel"}
-	for _, stage := range stages {
-		round(stage)
+	initial, err := jobCountHandles()
+	jobRequire(t, err)
+	initialThreads, _ := runtime.ThreadCreateProfile(nil)
+	// A single round can leave lazy runtime thread resources uninitialized.
+	// Use a fixed full workload before the baseline, never retry until counts
+	// pass. The measured workload and four-handle allowance remain unchanged.
+	warm, stopWarm := context.WithTimeout(context.Background(), 30*time.Second)
+	defer stopWarm()
+	for i := 0; i < 32; i++ {
+		for _, stage := range stages {
+			jobRequire(t, warm.Err())
+			round(warm, stage)
+		}
 	}
+	jobRequire(t, warm.Err())
+	stopWarm()
 	runtime.GC()
 	before, err := jobCountHandles()
 	jobRequire(t, err)
 	beforeGoroutines := runtime.NumGoroutine()
+	beforeThreads, _ := runtime.ThreadCreateProfile(nil)
 	for i := 0; i < 32; i++ {
 		for _, stage := range stages {
-			round(stage)
+			round(context.Background(), stage)
 		}
 	}
 	runtime.GC()
 	after, err := jobCountHandles()
 	jobRequire(t, err)
 	afterGoroutines := runtime.NumGoroutine()
+	afterThreads, _ := runtime.ThreadCreateProfile(nil)
+	_, err = fmt.Fprintf(os.Stdout, "32 warmup rounds, then 32 measured success/failure/cancel rounds: handles initial=%d baseline=%d final=%d; thread creation records=%d/%d/%d; goroutines=%d -> %d; allowance=4, every stream joined\n", initial, before, after, initialThreads, beforeThreads, afterThreads, beforeGoroutines, afterGoroutines)
+	jobRequire(t, err)
 	if after > before+4 || afterGoroutines > beforeGoroutines {
 		t.Fatalf("churn leaked handles/goroutines: handles=%d -> %d; goroutines=%d -> %d", before, after, beforeGoroutines, afterGoroutines)
 	}
-	_, err = fmt.Fprintf(os.Stdout, "32 warmed success/failure/cancel rounds: handles=%d -> %d (allowance 4 for runtime console/poll bookkeeping), goroutines=%d -> %d; every stream joined\n", before, after, beforeGoroutines, afterGoroutines)
-	jobRequire(t, err)
 }
 
 func TestWindowsLauncherHandleChurn(t *testing.T) {

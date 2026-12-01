@@ -152,7 +152,7 @@ class WindowsLauncherManifestTests(unittest.TestCase):
 
     def test_workflow_timeout_covers_finite_case_budgets(self):
         seconds = sum(batch["timeout_seconds"] + 30 for batch in self.batches)
-        self.assertEqual(seconds, 14810)
+        self.assertEqual(seconds, 14850)
         workflow = Path(__file__).resolve().parents[1] / ".github/workflows/windows-verification.yml"
         self.assertIn(f"timeout-minutes: {15 + (seconds + 59) // 60}", workflow.read_text(encoding="utf-8"))
 

@@ -145,7 +145,7 @@ func TestWindowsLauncherFixture(t *testing.T) {
 	spec := jobSpec{role: role, dir: dir, deadline: time.Unix(0, ns)}
 	maxLifetime := 3 * time.Minute
 	if role == "churn-controller" {
-		maxLifetime = (32*4*20 + 120) * time.Second
+		maxLifetime = (32*4*20 + 40 + 120) * time.Second
 	}
 	if time.Until(spec.deadline) <= 0 || time.Until(spec.deadline) > maxLifetime {
 		t.Fatal("invalid fixture deadline")
@@ -274,7 +274,7 @@ func launcherIsolated(t *testing.T, role, mode string, outer []syscall.Handle) {
 	}
 	budget := 2 * time.Minute
 	if role == "churn-controller" {
-		budget = (32*4*20 + 120) * time.Second
+		budget = (32*4*20 + 40 + 120) * time.Second
 		s.Args[2] = "-test.timeout=" + budget.String()
 		s.Args[7] = strconv.FormatInt(time.Now().Add(budget).UnixNano(), 10)
 	}

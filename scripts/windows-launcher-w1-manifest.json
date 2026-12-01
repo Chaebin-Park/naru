@@ -157,6 +157,7 @@
     "batch_compile_seconds": 120,
     "churn_rounds": 32,
     "churn_launches_per_round": 4,
-    "churn_launch_seconds": 20
+    "churn_launch_seconds": 20,
+    "churn_warmup_seconds": 40
   }
 }

@@ -9,9 +9,9 @@ permissions:
 jobs:
   paths:
     runs-on: windows-2025
-    # W1's five finite batches total 14,810s including command margins; retain
-    # the previous 15m for existing acceptance. ceil(14810/60) + 15 = 262.
-    timeout-minutes: 262
+    # W1's five finite batches total 14,850s including command margins; retain
+    # the previous 15m for existing acceptance. ceil(14850/60) + 15 = 263.
+    timeout-minutes: 263
     env:
       GOTOOLCHAIN: local
       GOWORK: 'off'
