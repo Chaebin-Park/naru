@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-057",
+  "previous": "NARU-056",
+  "base": "f3516e36523f703d83eea2cd75fcd854c1c06e37",
+  "status": "active",
+  "plan": {
+    "title": "Wake the guarded Linux collector when permission events are ready",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Guarded collection waits on event readiness instead of imposing a fixed sleep on every permission handshake. Unguarded polling remains bounded and unchanged. A regression fails under the prior fixed-sleep implementation.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestStatusMeasurementHelper"
+      },
+      {
+        "id": "AC-2",
+        "description": "Guard monitor errors, timeouts, unexpected readers, lost reaping ownership and pending events still invalidate samples and clean up the owned child. Native Linux coverage remains required in CI.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestLinuxReaderGuardHelper"
+      }
+    ],
+    "limitations": [
+      "No product hashing or gate semantics change. The collector includes observer overhead and does not establish ordinary status performance."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
