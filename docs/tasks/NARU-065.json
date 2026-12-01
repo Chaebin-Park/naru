@@ -3,7 +3,7 @@
   "id": "NARU-065",
   "previous": "NARU-064",
   "base": "fae44258e3772544a001a4de08a928bbd64dcc74",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Centralize input observation without changing existing evidence",
     "profile": "code-v1",
@@ -48,6 +48,6 @@
       "This is a behavior-preserving prerequisite for the immediately following atomic public-value environment/platform binding task. It activates no binding syntax, new receipt schema or input policy, tool probes, symlink target-content reads, hosted service, or new dependency. Permission/symlink platform gaps remain explicit; no atomic filesystem snapshot or sandbox claim."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "8d915fa0c890de95c54f7b87e5f8f00bb69c8ba0",
+  "evidence": "31d65d261b6c664aca98a2e91895157ac1fd0de4940f3117d00a9265a30f14c7"
 }
