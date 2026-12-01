@@ -3,7 +3,7 @@
   "id": "NARU-068",
   "previous": "NARU-067",
   "base": "e85e435844332f406ad847ba1da5040f22c56c55",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Record verified Windows launcher evidence in synchronized public documentation",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Documentation only. No product activation, new release, new dependency, source test changes, private evidence/log publication, platform expansion, or claim that local metadata commits reran historical native evidence."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "6c46c2ed2c471bef8a8fdafbacbd8ad3a22727b9",
+  "evidence": "b677eaa9835ee5e32c16bf5d1368099dd1a2dc44c9ae963e0dad1844d3989622"
 }
