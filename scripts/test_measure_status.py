@@ -33,7 +33,7 @@ class MeasurementTests(unittest.TestCase):
             args = measure.parse_args(["naru", "--compare-reader-guard", "--samples", "2", "--files", "1", "--bytes", "1"])
         prepared = Mock(manifest_sha256="digest", binary_sha256="binary", binary=Path('/fixture/naru'), root=Path('/fixture'))
         prepared.export.return_value = {"manifest_sha256": "digest"}
-        sample = {"stdout": '{"satisfied":true,"checks":[{"check":"check0","state":"pass"}]}',
+        sample = {"stdout": '{"satisfied":true,"unverified":{"present":false,"reason":null},"checks":[{"check":"check0","state":"pass"}]}',
                   "seconds": .001, "max_rss_bytes": 4096, "started_ns": 10, "finished_ns": 11,
                   "reader_guard_events": 3, "reader_guard_service_ns": 2, "reader_guard_wait_ns": 3}
         calls = []
@@ -60,7 +60,7 @@ class MeasurementTests(unittest.TestCase):
             collect.side_effect = lambda _: {**sample, 'stdout': '{}'}
             with self.assertRaisesRegex(RuntimeError, 'did not verify'):
                 measure.compare_collectors(prepared, args, ['check0'])
-            collect.side_effect = lambda _: {**sample, 'stdout': '{"satisfied":true,"checks":[{"check":"check0","state":"pass","current_hash":"different"}]}'}
+            collect.side_effect = lambda _: {**sample, 'stdout': '{"satisfied":true,"unverified":{"present":false,"reason":null},"checks":[{"check":"check0","state":"pass","current_hash":"different"}]}'}
             with self.assertRaisesRegex(RuntimeError, 'status changed'):
                 measure.compare_collectors(prepared, args, ['check0'])
             prepared.verify_contents.side_effect = ValueError('input changed')
@@ -103,7 +103,7 @@ class MeasurementTests(unittest.TestCase):
         prepared = MagicMock(manifest_sha256="digest")
         prepared.export.return_value = {"manifest_sha256": "digest"}
         prepared.__enter__.return_value = prepared
-        sample = {"stdout": '{"satisfied":true,"checks":[{"check":"check0","state":"pass"}]}',
+        sample = {"stdout": '{"satisfied":true,"unverified":{"present":false,"reason":null},"checks":[{"check":"check0","state":"pass"}]}',
                   "seconds": .001, "max_rss_bytes": 4096, "started_ns": 10, "finished_ns": 11,
                   "cache_transition": {"manifest_sha256": "digest"}, "reader_guard_events": 3}
         for mode, capability, calls in [("warm-cache", None, 3), ("cold-cache", session, 2)]:
@@ -141,6 +141,15 @@ class MeasurementTests(unittest.TestCase):
 
 
 class LinuxCollectorTests(unittest.TestCase):
+    def test_guard_child_can_finish_before_first_wait(self):
+        child = Mock(pid=123, returncode=None)
+        usage = Mock(ru_maxrss=7)
+        with patch.object(linux.platform, "system", return_value="Linux"), patch.object(linux.subprocess, "Popen", return_value=child), patch.object(linux.os, "wait4", create=True, return_value=(123, 0, usage)), patch.object(linux.os, "WNOHANG", create=True, new=1), patch("select.select") as ready:
+            result = linux.collect(["unused"], ".", reader_guard=Mock(fd=99))
+        ready.assert_not_called()
+        self.assertEqual(result["reader_guard_wait_ns"], 0)
+        self.assertEqual(child.returncode, 0)
+
     def test_guard_ready_events_do_not_wait_for_polling_sleep(self):
         child = Mock(pid=123, returncode=None)
         guard = Mock(fd=99)
@@ -179,7 +188,8 @@ class LinuxCollectorTests(unittest.TestCase):
         valid = {"satisfied": True, "unverified": {"present": False, "reason": None},
                  "checks": [{"check": "check0", "state": "pass"}]}
         measure.validate_status(valid, ["check0"])
-        for bad in [{}, {**valid, "satisfied": "true"}, {**valid, "unverified": True}, {**valid, "checks": []},
+        for bad in [{}, {k: v for k, v in valid.items() if k != "unverified"},
+                    {**valid, "satisfied": "true"}, {**valid, "unverified": True}, {**valid, "checks": []},
                     {**valid, "unverified": {"present": True, "reason": "escape"}},
                     {**valid, "unverified": {"present": "false"}},
                     {**valid, "checks": [{"check": "wrong", "state": "pass"}]},

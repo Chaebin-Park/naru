@@ -54,7 +54,7 @@ Filesystem coverage is limited to the recorded hosts and fixtures. The Linux ARM
 
 Live hook evidence covers Claude Code 2.1.318 and Codex CLI 0.166.0 on the recorded macOS setup, including stale blocking/recheck and NOT VERIFIED outcomes. Other versions and agent hosts need their own live verification. [Agent evidence](docs/verification.md)
 
-Performance results apply to their recorded workloads. The later 10,000-file Linux experiment included fanotify reader-guard processing and missed the proposed 2-second warm p95 target. A matched ordinary-status comparison is needed to attribute that time. [Measurement results](docs/linux-status-measurement.md)
+Performance results apply to their recorded workloads. A matched Linux warm comparison at source `c15a6d6` measured ordinary status p95 at 0.792 seconds and reader-guarded collection at 3.409 seconds (10,000 files, 100 MiB, three checks, 30 samples each). Ordinary status met the proposed two-second target on that fixture; guarded time includes monitoring overhead. [Measurement results](docs/linux-status-measurement.md)
 
 ## Contribute
 

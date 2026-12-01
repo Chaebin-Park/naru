@@ -54,7 +54,7 @@ naru status
 
 실제 훅 검증은 기록된 macOS 환경의 Claude Code 2.1.318과 Codex CLI 0.166.0을 대상으로 오래된 기록 차단·재검사와 NOT VERIFIED 경로를 확인했습니다. 다른 버전과 에이전트 호스트는 별도의 실제 세션 검증이 필요합니다. [에이전트 검증](docs/verification.md)
 
-성능 수치는 기록된 워크로드에 한정됩니다. 이후 Linux 파일 10,000개 실험에는 fanotify 감시 처리 시간이 포함되었고 제안된 warm p95 2초 목표를 충족하지 못했습니다. 지연 원인을 구분하려면 같은 조건의 일반 status 측정과 비교해야 합니다. [측정 결과](docs/linux-status-measurement.md)
+성능 수치는 기록된 워크로드에 한정됩니다. 소스 `c15a6d6`의 동일 조건 Linux warm 비교에서 일반 status p95는 0.792초, 감시를 포함한 계측은 3.409초였습니다(파일 10,000개, 100 MiB, 검사 3개, 각각 30회). 일반 status는 해당 워크로드에서 제안된 2초 목표를 충족했으며, 보호 계측 시간에는 감시 비용이 포함됩니다. [측정 결과](docs/linux-status-measurement.md)
 
 ## 기여
 

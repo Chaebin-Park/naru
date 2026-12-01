@@ -1,6 +1,6 @@
 # Linux status collection (E03a / NARU-044)
 
-Since NARU-057, the Linux collector waits for reader-guard descriptor readiness between service/reap attempts, with a 1 ms idle timeout. Earlier versions slept unconditionally for 1 ms, potentially delaying every permission handshake. Pending events, monitor failures, timeout and unexpected readers still reject the sample. Historical measurements below retain that older polling cost. Fresh paired measurements are required before attributing an improvement or ordinary product latency. The unguarded collector keeps its bounded exit polling.
+Since NARU-057, the Linux collector waits for reader-guard descriptor readiness between service/reap attempts, with a 1 ms idle timeout. Earlier versions slept unconditionally for 1 ms, potentially delaying every permission handshake. Pending events, monitor failures, timeout and unexpected readers still reject the sample. Historical measurements below retain that older polling cost. The paired warm comparison below separates ordinary status from guarded collection on one workload; it does not establish a cross-machine speedup. The unguarded collector keeps its bounded exit polling.
 
 ## Paired warm collector comparison (NARU-058)
 
@@ -16,6 +16,23 @@ The `paired-warm-collectors-v1` JSON records separate p50/p95 and child peak RSS
 
 The job also runs `BenchmarkLargeWorkspaceStages` for 30 iterations per stage. A separate fixture has the same 10,000 files and total bytes. It measures listing and per-entry content/metadata hashing separately. These are in-process means for one input set, not paired CLI samples or an additive decomposition of the three-check wall time. The benchmark records allocations and throughput without imposing a machine-dependent timing assertion on correctness CI.
 
+### Measured warm comparison and stages
+
+[Run 46565991408, attempt 2](https://github.com/Chaebin-Park/naru/actions/runs/46565991408/attempts/2) measured source `c15a6d6f01b87b97d2a7da4ca6680961b1f324fa` on a disposable Linux amd64 runner with an Intel Xeon Platinum 8573C, Go 1.27.4 and Python 3.12.3. The kernel was `7.0.0-1018-aws`; the filesystem was reported as `ext2/ext3` by `stat -f`. Both collectors used the same 10,000 files, 104,857,600 bytes, three checks and 30 measured samples, excluding one warmup each.
+
+| Collector | Median wall seconds | Nearest-rank p95 wall seconds | Maximum waited-child RSS bytes |
+| --- | ---: | ---: | ---: |
+| Ordinary | 0.756522808 | 0.791554630 | 35,147,776 |
+| Reader guarded | 3.356249956 | 3.409046967 | 35,147,776 |
+
+Each guarded sample observed 90,019 permission events. Median service time was 1.009867946 seconds and median readiness-wait time was 2.070404666 seconds. These counters describe collector wall intervals, not additional product CPU time. Ordinary warm p95 met the proposed two-second target on this synthetic workload. This does not guarantee latency on other filesystems, hosts or real projects.
+
+The separate 30-iteration stage benchmarks measured listing at 11,457,086 ns/op (2,814,333 B/op; 30,230 allocations/op) and content/metadata hashing at 199,643,114 ns/op (335,760,791 B/op; 110,007 allocations/op; 525.23 MB/s). Allocated bytes are cumulative allocations, not peak RSS. Stage means are not an additive decomposition of three-check CLI latency.
+
+The binary SHA-256 was `d625205ce3cf89e19fbd92869d53ed02e766c066da86a1688c7059f9725bcf2b`; the shared manifest was `fb32d793820b44f8977385134277d2484f9acc724bc610e5d7fae2c681f020b8`. All 60 rows had matching manifest identity, explicit verified passing status and 10,000 inputs per check. The downloaded synthetic artifact archive had SHA-256 `446e1f7603c31ddb2e67b1e5853a1eebf4e17c879a508579d439961663e34d04`. Artifact retention is 30 days.
+
+Attempt 1 was rejected for an unexpected reader and produced no accepted partial result. Attempt 2 reran the entire comparison on a fresh runner with unchanged reader admission. The older ARM64 guarded warm/cold results below remain historical observations; differing machines and protocols prevent a percentage-speedup claim. No cold-cache measurement was performed in this new comparison.
+
 The synthetic `scripts/measure-status.py` workload supports Linux and macOS. Linux uses `scripts/linux_status_measure.py`; macOS retains `/usr/bin/time -l`. Warm-cache still excludes one warmup; first-run includes exactly one first status after receipt preparation. Preparation reads inputs, so first-run is not cold. All public CLI cold-cache requests still exit 2 before preparation. Controller-only isolated-guest integration is described below; the public CLI does not provide a reset backend.
 
 ```sh
@@ -28,7 +45,7 @@ Linux wall time uses monotonic nanoseconds from immediately before child launch 
 
 The controller exclusively reaps its selected child and converts Linux `ru_maxrss` KiB to bytes. This is the kernel's peak accounting for that waited child, which can include inherited/waited-descendant accounting; it is not the sum or simultaneous maximum RSS of a process tree. A lost reaping owner aborts without signaling a potentially reused PID. On timeout/interruption, the controller kills its created process group and reaps the direct child. It is not a sandbox for hostile binaries, detached descendants or uninterruptible kernel waits.
 
-A nonzero/signaled exit, timeout, oversized output, unavailable collector or invalid RSS rejects the run. Status JSON must report boolean `satisfied: true` and exactly the expected unique check names in `pass` state. JSON/validation errors abort instead of yielding a successful sample. The helper emits its final summary only after all requested samples pass; it does not silently discard failures or retry them.
+A nonzero/signaled exit, timeout, oversized output, unavailable collector or invalid RSS rejects the run. Status JSON must explicitly report boolean `satisfied: true`, an `unverified` object with `present: false`, and exactly the expected unique check names in `pass` state. JSON/validation errors abort instead of yielding a successful sample. The helper emits its final summary only after all requested samples pass; it does not silently discard failures or retry them.
 
 The result records `collector`, `wall_scope`, `rss_scope`, platform, binary SHA-256, cache label, workload size, warmups and raw sample rows. `go` is the installed measurement-host toolchain version, or null when unavailable; it does not attest the binary's build toolchain. Binary hashing and fixture preparation precede measurement. The prepared workload manifest described below binds samples to observed files. Reader control is optional and described below.
 

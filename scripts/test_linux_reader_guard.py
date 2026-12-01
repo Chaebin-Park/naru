@@ -238,7 +238,7 @@ class NativeTests(unittest.TestCase):
                 if name == 'guarded':
                     self.assertGreater(sample['reader_guard_events'], 0)
                     self.assertGreater(sample['reader_guard_service_ns'], 0)
-                    self.assertGreater(sample['reader_guard_wait_ns'], 0)
+                    self.assertGreaterEqual(sample['reader_guard_wait_ns'], 0)
 
 
 if __name__ == '__main__':
