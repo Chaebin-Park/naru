@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-063",
+  "previous": "NARU-062",
+  "base": "34fc74da9ed5458fa67cbb321f738325804f5394",
+  "status": "active",
+  "plan": {
+    "title": "Prove creation-time Windows Job Object ownership in native fixtures",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Preserve same-check execution ownership while adding a test-only native Windows amd64 Go 1.23.12 Job List fixture. Before closure, named native tests at the exact implementation SHA must establish exact job membership before resumed execution, ordinary child/grandchild membership, explicit termination with retained-handle and zero-active-process observations, and unrelated-process isolation. Local portable tests or cross-vet do not substitute for native acceptance.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestDuplicateExecutionCannotChangeOwner"
+      },
+      {
+        "id": "AC-2",
+        "description": "Before closure, native acceptance must prove kill-on-close after abrupt controller death for suspended and active-tree cases, acknowledged process-handle cleanup responsibility, no observation-window intervention or self-expiry success, controlled compatible nesting, established incompatible restriction rejection, ordinary breakaway denial and bounded handle lifetime. Keep existing CLI lifecycle and Windows recovery checks passing; no skipped native acceptance or uncontained fallback.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIPathLifecycle"
+      }
+    ],
+    "limitations": [
+      "Test-only feasibility and CI/evidence documentation. Existing product execution and conservative Windows recovery behavior stay unchanged. Production check/extractor integration requires a separate design review and task. This is lifecycle ownership for ordinary descendants, not hostile-code isolation, console Ctrl-C proof or broader Windows architecture/runtime support. No new dependency or toolchain installation."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
