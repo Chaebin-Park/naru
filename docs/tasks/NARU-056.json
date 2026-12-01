@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-056",
+  "previous": "NARU-055",
+  "base": "9e7c700c2ff880d7995e3ccc1dba28f28f548443",
+  "status": "active",
+  "plan": {
+    "title": "Align current release and bilingual support evidence",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "English and Korean user guides list the same tested platform, shell, agent and lifecycle limits, with links to dated evidence. Historical records remain clearly dated.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIPathLifecycle"
+      },
+      {
+        "id": "AC-2",
+        "description": "Release and runtime guides distinguish v0.3.0 provenance and native Linux minimum/current Go results from historical v0.2.0 and emulated-only evidence. Documentation links are checked.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIExecutionLifecycle"
+      }
+    ],
+    "limitations": [
+      "Documentation review does not extend tested operating systems, filesystems, agent versions or lifecycle guarantees."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
