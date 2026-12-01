@@ -93,6 +93,25 @@ class MeasurementTests(unittest.TestCase):
 
 
 class LinuxCollectorTests(unittest.TestCase):
+    def test_guard_ready_events_do_not_wait_for_polling_sleep(self):
+        child = Mock(pid=123, returncode=None)
+        guard = Mock(fd=99)
+        usage = Mock(ru_maxrss=7)
+        with patch.object(linux.platform, "system", return_value="Linux"), patch.object(linux.subprocess, "Popen", return_value=child), patch.object(linux.os, "wait4", create=True, side_effect=[(0, 0, None), (123, 0, usage)]), patch.object(linux.os, "WNOHANG", create=True, new=1), patch.object(linux.os, "killpg", create=True), patch("select.select", return_value=([99], [], [])) as ready, patch.object(linux.time, "sleep", side_effect=AssertionError("ready guard events must not wait for a fixed polling sleep")):
+            result = linux.collect(["unused"], ".", reader_guard=guard)
+        ready.assert_called_once_with([99], [], [], .001)
+        self.assertEqual([c.args for c in guard.service.call_args_list], [(None,), (123,), (123,), (None,)])
+        self.assertEqual(result["max_rss_bytes"], 7168)
+
+    def test_guard_wait_failure_invalidates_and_reaps_child(self):
+        child = Mock(pid=123, returncode=None)
+        with patch.object(linux.platform, "system", return_value="Linux"), patch.object(linux.subprocess, "Popen", return_value=child), patch.object(linux.os, "wait4", create=True, side_effect=[(0, 0, None), (123, 0, None)]) as reap, patch.object(linux.os, "WNOHANG", create=True, new=1), patch.object(linux.os, "killpg", create=True) as kill, patch("select.select", side_effect=OSError("guard wait failed")):
+            with self.assertRaisesRegex(OSError, "guard wait failed"):
+                linux.collect(["unused"], ".", reader_guard=Mock(fd=99))
+        kill.assert_called_once_with(123, signal.SIGKILL)
+        self.assertEqual(reap.call_args.args, (123, 0))
+        self.assertEqual(child.returncode, 0)
+
     def test_rss_units_and_rejections(self):
         self.assertEqual(linux.rss_bytes(7), 7168)
         for invalid in [0, -1, True, 1.5, None]:

@@ -1,5 +1,7 @@
 # Linux status collection (E03a / NARU-044)
 
+Since NARU-057, the Linux collector waits for reader-guard descriptor readiness between service/reap attempts, with a 1 ms idle timeout. Earlier versions slept unconditionally for 1 ms, potentially delaying every permission handshake. Pending events, monitor failures, timeout and unexpected readers still reject the sample. Historical measurements below retain that older polling cost. Fresh paired measurements are required before attributing an improvement or ordinary product latency. The unguarded collector keeps its bounded exit polling.
+
 The synthetic `scripts/measure-status.py` workload supports Linux and macOS. Linux uses `scripts/linux_status_measure.py`; macOS retains `/usr/bin/time -l`. Warm-cache still excludes one warmup; first-run includes exactly one first status after receipt preparation. Preparation reads inputs, so first-run is not cold. All public CLI cold-cache requests still exit 2 before preparation. Controller-only isolated-guest integration is described below; the public CLI does not provide a reset backend.
 
 ```sh

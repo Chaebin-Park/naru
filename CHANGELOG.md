@@ -6,6 +6,10 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- Wake guarded Linux measurement collection on permission-event readiness instead of adding a fixed polling delay to file accesses.
+
 ### Changed
 
 - Align English and Korean platform/agent support matrices with the published v0.3.0 evidence and distinguish historical measurements from current support claims.

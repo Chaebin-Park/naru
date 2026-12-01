@@ -2,6 +2,7 @@
 import math
 import os
 import platform
+import select
 import signal
 import subprocess
 import tempfile
@@ -48,7 +49,13 @@ def collect(command, cwd, timeout=120, reader_guard=None, probe_finished_ns=None
                     break
                 if time.monotonic_ns() - started >= timeout * 1_000_000_000:
                     raise subprocess.TimeoutExpired(command, timeout)
-                time.sleep(.001)
+                if reader_guard is None:
+                    time.sleep(.001)
+                else:
+                    # Permission events stop the child until serviced. Wake on
+                    # readiness instead of adding 1ms to each file access.
+                    # The timeout still bounds exit/timeout detection when idle.
+                    select.select([reader_guard.fd], [], [], .001)
         except ChildProcessError as error:
             # Reaping ownership was lost: do not signal a potentially reused PID.
             child.returncode = 255
