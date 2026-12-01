@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "id": "NARU-066",
+  "previous": "NARU-065",
+  "base": "4d6a2527e81fa1df8b4b466e60cd406b1de1801c",
+  "status": "active",
+  "plan": {
+    "title": "Bind declared public environment selections and process platform atomically",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Strict per-check/surface/pack public-value bindings reject null, malformed, duplicate, aliased or merged binding data and enforce explicit bounds while preserving unbound YAML behavior, strict unknown fields and single-document validation.",
+        "test": "github.com/Chaebin-Park/naru/internal/config/TestContextBindingConfig"
+      },
+      {
+        "id": "AC-2",
+        "description": "Canonical copied declarations affect pure check/surface fingerprints; ambient values never affect definitions or policy semantics. Preserve exact unbound bytes, caller slices and existing raw pack-content hashing.",
+        "test": "github.com/Chaebin-Park/naru/internal/config/TestContextBindingDefinitionPurity"
+      },
+      {
+        "id": "AC-3",
+        "description": "Versioned observation encodes only tagged absence or canonical finite allowlist indices and selected process platform. Rejected values produce safe errors and no usable digest; unrelated context does not change evidence.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestContextBindingObservation"
+      },
+      {
+        "id": "AC-4",
+        "description": "Resolve names using Unix exact comparison and Go 1.23 Windows key folding; reject declared-name ambiguity before normalization. Preserve special environment entries and define effective SYSTEMROOT absence as explicit empty without later ambient lookup; actual native child evidence is required.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestContextBindingEnvironmentNames"
+      },
+      {
+        "id": "AC-5",
+        "description": "Selected runtime OS/architecture affects evidence independently of GOOS/GOARCH environment variables and prerequisite eligibility; omitted selectors do not enter the digest.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestContextBindingProcessPlatform"
+      },
+      {
+        "id": "AC-6",
+        "description": "Both check and extractor launchers use the same captured environment as their before observation; mutations at existing launch seams prove real children retain the capture while fresh after observation invalidates changed context. Native Windows and minimum-Go evidence are required.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingLaunchSnapshot"
+      },
+      {
+        "id": "AC-7",
+        "description": "Retain starting schema-2 input policy across binding addition/removal/change and invalid after definitions. Preserve command result separately; changed, rejected or unreadable context never becomes verified success, and every persisted record validates.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingExecutionTransitions"
+      },
+      {
+        "id": "AC-8",
+        "description": "Before-context rejection publishes terminal not-run before log I/O, with unobserved zero-before/null-after evidence and bounded context reason, without unavailable prerequisite metadata. Earlier success cannot survive log open/write/sync/close failure; failed state publication prevents launch.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingDenialPublication"
+      },
+      {
+        "id": "AC-9",
+        "description": "Activate before-after-public-context-v1 atomically with existing strict schema-2 validation; retain old-policy rules and exact unbound serialization. Reject mixed denial forms, unsupported policies and new reasons under the old policy without legacy fallback.",
+        "test": "github.com/Chaebin-Park/naru/internal/receipt/TestContextBindingRecordValidation"
+      },
+      {
+        "id": "AC-10",
+        "description": "All eleven observation consumers enforce bound freshness, including local current status, surface/baseline approval revalidation, policy source validation and blocked fallbacks; rejected or changed context cannot approve or reuse prior successful authority.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestContextBindingAuthorityConsumers"
+      },
+      {
+        "id": "AC-11",
+        "description": "Bound relay definitions are rejected before export, authority replacement, pending/accepted evaluation and both submission freshness checks including after artifact copying. Direct Relay-purpose observation rejects before capture; unbound relay still ignores local tools.",
+        "test": "github.com/Chaebin-Park/naru/internal/relay/TestContextBindingRelayAdmission"
+      },
+      {
+        "id": "AC-12",
+        "description": "Fresh CLI processes prove same-context success and changed-context blocking for status/Stop/pre-push, with consistent text/JSON/Markdown and exits. Separately run an identified immediate-predecessor binary against new binding config and against old-readable config plus new-policy state with planted legacy success; both reject without command execution or fallback.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestContextBindingCLI"
+      },
+      {
+        "id": "AC-13",
+        "description": "Rejected-value canaries do not appear in context errors, evidence/history, logs/streams/tails, status, failed surfaces or relay artifacts, and rejected before-context commands never start. Ordinary trusted-command output remains outside this redaction contract.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestContextBindingPrivacy"
+      },
+      {
+        "id": "AC-14",
+        "description": "Retain fixed unbound definition/digest/count/source compatibility and existing lifecycle, relay, doctor and input-preview regressions; no ambient capture for unbound observations or new dependency. Deliver paired user docs and explicit boundary limits.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestUnboundCompatibility"
+      },
+      {
+        "id": "AC-15",
+        "description": "Expected policy is checked before pass: old-policy records cannot satisfy bound config even with matching planted hashes; bound records cannot satisfy unbound config. Unknown contracts never fall back to planted legacy evidence.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestContextBindingPolicyCompatibility"
+      }
+    ],
+    "limitations": [
+      "One coherent activation crosses parsing, fingerprints, launchers, receipts, status and relay; it is not split into partially enforced parser/consumer commits. Configuration remains version 1 and local receipt schema 2. Only finite public allowlists and optional process OS/architecture are supported. No secret-value handling, tool identity, symlink target contents, remote context attestation, continuous monitoring, atomic filesystem snapshot, automatic baseline migration or new dependency. Boundary changes that return to the original value between observations and shell-internal overrides remain outside the guarantee. Native platform skips are explicit gaps, not passing acceptance."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
