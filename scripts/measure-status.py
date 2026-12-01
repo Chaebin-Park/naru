@@ -59,8 +59,9 @@ def parse_args(argv=None):
 
 
 def validate_status(report, names):
+    unverified = report.get("unverified", {"present": False})
     if (type(report.get("satisfied")) is not bool or not report["satisfied"]
-            or report.get("unverified", False) is not False
+            or not isinstance(unverified, dict) or unverified.get("present") is not False
             or not isinstance(report.get("checks"), list)
             or len(report["checks"]) != len(names)
             or any(not isinstance(check, dict) or check.get("state") != "pass"

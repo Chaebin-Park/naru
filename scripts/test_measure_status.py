@@ -176,9 +176,12 @@ class LinuxCollectorTests(unittest.TestCase):
         self.assertEqual(child.returncode, 255)
 
     def test_status_rejects_false_success(self):
-        valid = {"satisfied": True, "checks": [{"check": "check0", "state": "pass"}]}
+        valid = {"satisfied": True, "unverified": {"present": False, "reason": None},
+                 "checks": [{"check": "check0", "state": "pass"}]}
         measure.validate_status(valid, ["check0"])
         for bad in [{}, {**valid, "satisfied": "true"}, {**valid, "unverified": True}, {**valid, "checks": []},
+                    {**valid, "unverified": {"present": True, "reason": "escape"}},
+                    {**valid, "unverified": {"present": "false"}},
                     {**valid, "checks": [{"check": "wrong", "state": "pass"}]},
                     {**valid, "checks": [{"check": "check0", "state": "stale"}]},
                     {**valid, "checks": [None]}]:
