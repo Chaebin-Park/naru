@@ -59,7 +59,7 @@ For bug fixes, reproduce the failure before changing the implementation. For new
 
 Run `sh scripts/devcheck.sh` after each coherent code-edit batch and before committing; triage and report findings as described in [development analysis](docs/development-analysis.md). Do not infer current vulnerability status from cached receipts.
 
-During a change, run the smallest relevant tests first. Before a code task is complete, run the full sequence in [AGENTS.md](AGENTS.md): format, vet, race tests, cross-platform vet, build, and the built binary's `naru check`. Keep actual push tests opt-in and obtain approval before running them. Do not narrow `.naru/config.yaml` to obtain a pass.
+During a change, run the smallest relevant tests first. Before a code task is complete, run the full sequence in [AGENTS.md](AGENTS.md): format, vet, race tests, cross-platform vet, build, and the built binary's `naru check`. Keep actual push tests opt-in and obtain approval before running them. Do not narrow `.naru/config.yaml` to obtain a pass. The dogfood `test` inputs include `scripts/**` because Go tests invoke shell and Python helpers; `TestDogfoodTracksTestHelpers` checks that helper edits invalidate the digest.
 
 Repeat affected checks after further source changes. Final evidence must match the files being delivered. Verify the declared minimum Go version when a compatible toolchain is available; otherwise report the gap and avoid claiming it was tested. Cross-platform compilation/vet does not establish runtime support. A skipped test is not a passing scenario.
 

@@ -12,6 +12,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Fixed
 
+- Track executable shell and Python test helpers in this repository's dogfood test receipt so helper edits invalidate previous results.
+
 - Wake guarded Linux measurement collection on permission-event readiness instead of adding a fixed polling delay to file accesses.
 
 ### Changed
