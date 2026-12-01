@@ -79,6 +79,9 @@ jobs:
               throw "Missing native acceptance evidence for $name"
             }
           }
+          # Exercise the observed Windows sharing race and cleanup classifiers repeatedly.
+          go test -count=10 -timeout=2m ./internal/runner -run '^(TestWindowsJobControllerAbort|TestWindowsJobSetupFailures)$'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify actual installed hook and local remote refs
         shell: bash
         env:

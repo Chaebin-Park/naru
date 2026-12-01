@@ -363,7 +363,7 @@ func TestWindowsJobSetupFailures(t *testing.T) {
 			t.Fatal("cleanup injection returned live handles")
 		}
 		var failure *jobLaunchFailure
-		if !errors.As(err, &failure) || failure.Cleanup == nil || !errors.Is(err, errJobInjected) || jobExpectedFailure("process-created", err) {
+		if !errors.As(err, &failure) || failure.Cleanup != errJobCleanupInjected || !errors.Is(err, errJobInjected) || jobExpectedFailure("process-created", err) {
 			t.Fatalf("cleanup failure did not override the expected creation rejection: %v", err)
 		}
 		for _, stage := range []string{"invalid-job", "invalid-attribute", "missing-image"} {
@@ -389,6 +389,39 @@ func TestWindowsJobSetupFailures(t *testing.T) {
 			}
 		}
 		jobRequire(t, jobWaitEmpty(job))
+	})
+	t.Run("publication-sharing-is-pending", func(t *testing.T) {
+		dir := t.TempDir()
+		jobRequire(t, jobWrite(dir, "signal", true))
+		path, err := syscall.UTF16PtrFromString(filepath.Join(dir, "signal"))
+		jobRequire(t, err)
+		// Hold the signal without file sharing to reproduce the native error.
+		h, err := syscall.CreateFile(path, syscall.GENERIC_READ, 0, nil, syscall.OPEN_EXISTING, syscall.FILE_ATTRIBUTE_NORMAL, 0)
+		jobRequire(t, err)
+		closed := false
+		t.Cleanup(func() {
+			if !closed {
+				jobRequire(t, syscall.CloseHandle(h))
+			}
+		})
+		var value bool
+		err = jobRead(dir, "signal", &value)
+		if !errors.Is(err, syscall.Errno(32)) {
+			t.Fatalf("fixture did not reproduce sharing violation: %v", err)
+		}
+		got, err := jobSignal(dir, "signal")
+		if err != nil || got {
+			t.Fatalf("inaccessible signal must remain pending: got=%t err=%v", got, err)
+		}
+		if err := jobAwait(dir, "signal", &value, time.Now()); err == nil {
+			t.Fatal("pending sharing violation escaped the original deadline")
+		}
+		jobRequire(t, syscall.CloseHandle(h))
+		closed = true
+		jobRequire(t, jobAwait(dir, "signal", &value, time.Now().Add(jobObserve)))
+		if !value || jobReadPending(syscall.ERROR_ACCESS_DENIED) {
+			t.Fatal("received signal or permanent error classified incorrectly")
+		}
 	})
 }
 

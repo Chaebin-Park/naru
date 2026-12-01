@@ -36,20 +36,21 @@ const (
 )
 
 var (
-	jobKernel       = syscall.NewLazyDLL("kernel32.dll")
-	jobCreate       = jobKernel.NewProc("CreateJobObjectW")
-	jobSetInfo      = jobKernel.NewProc("SetInformationJobObject")
-	jobQueryInfo    = jobKernel.NewProc("QueryInformationJobObject")
-	jobContains     = jobKernel.NewProc("IsProcessInJob")
-	jobTerminate    = jobKernel.NewProc("TerminateJobObject")
-	jobInitAttrs    = jobKernel.NewProc("InitializeProcThreadAttributeList")
-	jobUpdateAttrs  = jobKernel.NewProc("UpdateProcThreadAttribute")
-	jobDeleteAttrs  = jobKernel.NewProc("DeleteProcThreadAttributeList")
-	jobResumeThread = jobKernel.NewProc("ResumeThread")
-	jobHandleInfo   = jobKernel.NewProc("GetHandleInformation")
-	jobHandleCount  = jobKernel.NewProc("GetProcessHandleCount")
-	jobProcessImage = jobKernel.NewProc("QueryFullProcessImageNameW")
-	errJobInjected  = errors.New("injected fixture setup failure")
+	jobKernel             = syscall.NewLazyDLL("kernel32.dll")
+	jobCreate             = jobKernel.NewProc("CreateJobObjectW")
+	jobSetInfo            = jobKernel.NewProc("SetInformationJobObject")
+	jobQueryInfo          = jobKernel.NewProc("QueryInformationJobObject")
+	jobContains           = jobKernel.NewProc("IsProcessInJob")
+	jobTerminate          = jobKernel.NewProc("TerminateJobObject")
+	jobInitAttrs          = jobKernel.NewProc("InitializeProcThreadAttributeList")
+	jobUpdateAttrs        = jobKernel.NewProc("UpdateProcThreadAttribute")
+	jobDeleteAttrs        = jobKernel.NewProc("DeleteProcThreadAttributeList")
+	jobResumeThread       = jobKernel.NewProc("ResumeThread")
+	jobHandleInfo         = jobKernel.NewProc("GetHandleInformation")
+	jobHandleCount        = jobKernel.NewProc("GetProcessHandleCount")
+	jobProcessImage       = jobKernel.NewProc("QueryFullProcessImageNameW")
+	errJobInjected        = errors.New("injected fixture setup failure")
+	errJobCleanupInjected = errors.New("injected cleanup failure after successful disposal")
 )
 
 type jobBasicLimits struct {
@@ -275,10 +276,10 @@ func jobLaunch(jobs []syscall.Handle, spec jobSpec, flags uint32, failAt string)
 	}
 	if err != nil {
 		cleanupErr := jobDisposeProcess(pi)
-		if failAt == "cleanup-failed" {
+		if failAt == "cleanup-failed" && cleanupErr == nil {
 			// Actually dispose the handles, then inject the error signal. The
 			// regression must fail classification without leaking native state.
-			cleanupErr = errors.Join(cleanupErr, errors.New("injected cleanup failure"))
+			cleanupErr = errJobCleanupInjected
 		}
 		return syscall.ProcessInformation{}, &jobLaunchFailure{Stage: "CreateProcessW", Cause: err, Cleanup: cleanupErr}
 	}
@@ -445,14 +446,20 @@ func jobRead(dir, name string, value any) error {
 	return json.Unmarshal(data, value)
 }
 
+func jobReadPending(err error) bool {
+	// Rename publication can briefly deny opens on Windows. These states are
+	// pending, never a received signal; callers retain their original deadline.
+	return errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.Errno(32)) || errors.Is(err, syscall.Errno(33))
+}
+
 func jobAwait(dir, name string, value any, deadline time.Time) error {
 	for {
 		err := jobRead(dir, name, value)
-		if !errors.Is(err, os.ErrNotExist) {
+		if !jobReadPending(err) {
 			return err
 		}
 		if !time.Now().Before(deadline) {
-			return fmt.Errorf("fixture handshake deadline: %s", name)
+			return fmt.Errorf("fixture handshake deadline: %s: %w", name, err)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -461,7 +468,7 @@ func jobAwait(dir, name string, value any, deadline time.Time) error {
 func jobSignal(dir, name string) (bool, error) {
 	var got bool
 	err := jobRead(dir, name, &got)
-	if errors.Is(err, os.ErrNotExist) {
+	if jobReadPending(err) {
 		return false, nil
 	}
 	if err == nil && !got {
@@ -623,7 +630,7 @@ func jobController(spec jobSpec) (err error) {
 					return err
 				}
 				acknowledged = true
-			} else if !errors.Is(err, os.ErrNotExist) {
+			} else if !jobReadPending(err) {
 				return err
 			}
 		}
