@@ -3,7 +3,7 @@
   "id": "NARU-056",
   "previous": "NARU-055",
   "base": "9e7c700c2ff880d7995e3ccc1dba28f28f548443",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Align current release and bilingual support evidence",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Documentation review does not extend tested operating systems, filesystems, agent versions or lifecycle guarantees."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "6b2ac243674dd3b377524bb8041d83659d9a5725",
+  "evidence": "7d7653818ebf4063dffaddc3f3d2eb71783b6cc279be04e2a0da08c836b840d1"
 }
