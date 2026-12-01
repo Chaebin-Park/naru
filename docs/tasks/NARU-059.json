@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "NARU-059",
+  "previous": "NARU-058",
+  "base": "294ba4ee43c68f88caa118f1bd529619a2e8dee2",
+  "status": "active",
+  "plan": {
+    "title": "Include executable test helpers in dogfood input receipts",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Editing any Python or shell helper used by the Go tests changes the test check input digest, while receipt/log/state files remain excluded. A regression fails with the earlier script-omitting input definition.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestDogfoodTracksTestHelpers"
+      }
+    ],
+    "limitations": [
+      "Widen the existing test input declaration only. Existing checks, timeouts and required modes remain enforced."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
