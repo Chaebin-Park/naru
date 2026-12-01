@@ -38,6 +38,14 @@ The [policy contract](policy.md) adds strict rule indexing, executable fixtures,
 
 No configured command, selected-input content hashing or receipt evaluation runs (configuration loading still validates and hashes configured pack files), and no runtime state is written. A listing can change before the next command; success is not proof of readable contents, dependency completeness, passing checks or an atomic snapshot. Existing symlink hashing semantics are unchanged. Exit codes are 0 for a nonempty listing, 1 for empty inputs, 64 for usage/config errors and 70 for listing/output errors. Parsed `--json` requests return schema 1 with an error code/message when unsuccessful; argument-parser errors retain stderr usage behavior. The command is included in native Linux and targeted Windows verification.
 
+## Local prerequisite diagnosis (NARU-061)
+
+`naru doctor [--mode M] [--json]` reports schema 1 with scope `local-check-prerequisites`, mode/source, per-check selected input counts and issues, optional hook-file states and warnings. Mode selection uses the normal precedence; an unreadable stored mode is reported when neither an explicit flag nor environment mode overrides it. Prerequisites reuse `environment.Inspect`: supported OS, implicit POSIX shell and declared executables on this process's PATH. Each check reports its first unavailable environment prerequisite, directory availability and file-list selection.
+
+The command does not execute check commands, version probes, hooks, receipt evaluation, installation or repair, and does not write runtime state. Directory inspection does not probe execution permissions. It does not establish selected-file readability/content identity, dependency completeness, tool versions, service health, policy/baseline satisfaction or live hook loading. Configuration loading retains normal pack validation and hashing. Optional `.claude/settings.json` and `.codex/hooks.json` are only checked for presence and a JSON object within 1 MiB; their contents are never printed. Missing files are informational; malformed, oversized, unreadable or nonregular files produce advisory warnings. The current process's `naru` PATH availability is also advisory. Agent processes can have a different environment.
+
+Readiness covers declared local prerequisites only. Exit codes are 0 ready, 1 missing prerequisites, 64 usage/config/mode errors and 70 inspection/output failures. Text and parsed JSON requests share those results; argument-parser errors retain existing stderr usage behavior. JSON `ready` is false on any prerequisite/fatal issue. Warnings do not grant or revoke receipt satisfaction, and an empty input selection cannot be ready.
+
 ## Commands and exit codes
 
 Flags precede positional arguments. Subcommand flag parsing uses Go's `flag` package. Invalid flags return 64; top-level `help`, `-h`, and `--help` return 0. Subcommand help currently returns 64.

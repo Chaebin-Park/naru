@@ -19,6 +19,8 @@ Review `.naru/config.yaml` after initialization. Define each check's command and
 
 In the development version, run `naru inputs test` to preview the files selected for a named check without executing it. `naru inputs --json test` returns complete, sorted relative-path inventories; text shows at most 20 paths per category. Exit 1 means no inputs matched. Git-ignored files and pruned runtime state are not inventoried. This is a listing preview, not a check result or automatic dependency discovery.
 
+Use `naru doctor --json` (development version) to inspect local prerequisites for the current mode, or add `--mode code`. It checks declared tools/OS, the shell, workdirs and input counts without executing checks, version probes or repairs. `ready: true` means these prerequisites are present; it does not mean checks passed or agent hooks loaded. Optional hook files receive JSON syntax checks only. Exit codes: 0 ready, 1 missing prerequisite, 64 usage/config/mode error, 70 inspection/output failure.
+
 ## Read the result and enforce it
 
 | Result | Action |

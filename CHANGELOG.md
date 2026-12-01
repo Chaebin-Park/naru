@@ -8,6 +8,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Added
 
+- Add `naru doctor [--mode M] [--json]` for read-only local prerequisite diagnostics and advisory hook-file checks, without command execution, version probes or automatic repair.
+
 - Add `naru inputs [--json] <check>` to preview declared file selection, exclusions and unmatched candidates without executing checks or writing runtime state.
 
 - Compare ordinary and guarded Linux warm status on one prepared workload with alternating sample order, separate summaries and guard timing counters.
