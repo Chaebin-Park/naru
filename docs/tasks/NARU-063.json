@@ -3,7 +3,7 @@
   "id": "NARU-063",
   "previous": "NARU-062",
   "base": "34fc74da9ed5458fa67cbb321f738325804f5394",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Prove creation-time Windows Job Object ownership in native fixtures",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Test-only feasibility and CI/evidence documentation. Existing product execution and conservative Windows recovery behavior stay unchanged. Production check/extractor integration requires a separate design review and task. This is lifecycle ownership for ordinary descendants, not hostile-code isolation, console Ctrl-C proof or broader Windows architecture/runtime support. No new dependency or toolchain installation."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "071aabf3ba3403d1191650422bc09c3c5355bcdf",
+  "evidence": "cc8f81251812b4ccb3f1ed679a35a9d113f120f0316c703162302396d9e82c46"
 }
