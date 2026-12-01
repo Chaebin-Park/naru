@@ -3,7 +3,7 @@
   "id": "NARU-058",
   "previous": "NARU-057",
   "base": "8a2b880ce7acd716af2c296f8ae9f8babbd7b826",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Compare ordinary and guarded status on one prepared Linux workload",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Warm synthetic workload only. No global cache reset, host interaction or production performance guarantee. The remote workload result supplements portable tests and is required before closing this task."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "2393d92f4ce9b327b31cabdd63d5ab91a8e739c1",
+  "evidence": "842cf76ef2d7e8f3eec30b78e31e9af99db1ec67d1aab70c0158534d28b9c2bf"
 }
