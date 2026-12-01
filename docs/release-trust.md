@@ -1,6 +1,6 @@
 # Release artifact trust policy
 
-Future signed releases use GitHub Artifact Attestations with the public
+Attested releases use GitHub Artifact Attestations with the public
 Sigstore instance. The GitHub-hosted release workflow in
 `Chaebin-Park/naru` obtains a short-lived credential through GitHub Actions
 OIDC. GitHub stores the bundle and the public transparency log records the
@@ -16,6 +16,10 @@ runner compute on public repositories.
 
 ## Production identity and permissions
 
+- Require canonical repository `Chaebin-Park/naru` and immutable repository ID
+  `1443888618` in every verified signing certificate. The ID was established
+  independently through GitHub's repository API, not from an artifact or bundle.
+  Both signing jobs also require this ID alongside their name and ref conditions.
 - Trust `Chaebin-Park/naru/.github/workflows/release.yml` and the exact
   certificate identity
   `https://github.com/Chaebin-Park/naru/.github/workflows/release.yml@refs/tags/<version>`.
@@ -39,36 +43,82 @@ Attest the five final platform archive byte streams and the final
 bundle subject digest. Verify the checksum manifest before using it to check
 the five archive hashes. Verify each archive's attestation before extraction,
 then check its embedded version and source metadata. Establish the version
-and expected commit from the approved release record independently of the
-downloaded archive and bundle.
-
-Run this for each downloaded archive and for `SHA256SUMS`. Set `version` and
-`source_commit` to the approved release inputs.
+and expected full 40-character lowercase commit SHA from the approved release
+record independently of the downloaded archive and bundle. Review the workflow
+at that commit. Confirm the expected repository identity through a separate
+trusted channel; the canonical API lookup is:
 
 ```sh
-gh attestation verify "$artifact" \
-  --repo Chaebin-Park/naru \
-  --cert-identity "https://github.com/Chaebin-Park/naru/.github/workflows/release.yml@refs/tags/$version" \
-  --cert-oidc-issuer https://token.actions.githubusercontent.com \
-  --signer-digest "$source_commit" \
-  --source-digest "$source_commit" \
-  --source-ref "refs/tags/$version" \
-  --predicate-type https://slsa.dev/provenance/v1 \
-  --deny-self-hosted-runners
+gh api repos/Chaebin-Park/naru --jq .id
 ```
 
-The same constraints apply to offline verification with the bundle and
-trusted root acquired through GitHub's documented process.
+The expected ID is `1443888618`. A different API result requires investigation;
+do not change the expected ID to match a downloaded bundle. GitHub documents
+that `--repo` alone compares historical names when using a local bundle and
+cannot detect reuse of those names.
+[GitHub's offline repository identity guidance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline#confirming-the-repository-in-an-offline-environment)
+
+Use Python 3, a trusted GitHub CLI supporting the required verification flags,
+and `scripts/verify-release.py` from a separately reviewed local checkout.
+Review and trust this helper before running it: a script supplied alongside
+untrusted downloaded artifacts cannot establish their trust. Set
+`trusted_checkout` to that checkout and `version` and `source_commit` to the
+independently approved release inputs. Run the helper for `SHA256SUMS` first,
+then for each archive before checking hashes, extracting or running it:
+
+```sh
+python3 -B "$trusted_checkout/scripts/verify-release.py" "$artifact" \
+  --source "$source_commit" --version "$version"
+
+# To supply a local bundle instead of retrieving attestations from GitHub:
+python3 -B "$trusted_checkout/scripts/verify-release.py" "$artifact" \
+  --source "$source_commit" --version "$version" --bundle "$bundle"
+```
+
+The helper fixes the repository, exact production workflow certificate
+identity, OIDC issuer, signer **and** source digests, exact `refs/tags/<version>`
+ref, SLSA Provenance v1 predicate and denial of self-hosted runners. Production
+versions must have the form `vX.Y.Z` with no leading zeroes. Artifact and bundle
+paths must name existing regular files and are passed as absolute argument
+values without a shell. Use `./-name` for a filename beginning with a dash, or
+place the artifact after `--` at the end of the command.
+
+Only a zero exit from `gh attestation verify --format json` permits inspection
+of its unfiltered output. Every row must contain a string
+`verificationResult.signature.certificate.sourceRepositoryIdentifier` equal
+to `1443888618`. The helper never takes identity from `statement.predicate`,
+whose contents are controlled by the originating workflow, or parses the
+unverified bundle itself. It rejects duplicate keys anywhere, malformed UTF-8
+or JSON, empty/non-array results, invalid intermediate objects, and missing,
+non-string or mismatched IDs, including a mismatch in just one row. Parsing
+is limited to 4 MiB, and verifier execution to 120 seconds; timeout, oversized
+output and unavailable tools fail closed. Nonzero verifier status is preserved
+and any partial output is discarded. Diagnostics omit raw verifier output and
+local paths. There are no identity overrides or extra verifier arguments.
 [GitHub CLI verification flags](https://cli.github.com/manual/gh_attestation_verify)
-[Offline verification](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline)
+
+`--bundle` does not establish offline network isolation. This helper does not
+distribute or accept custom trusted roots; it relies on the trusted CLI's
+GitHub/Sigstore verification and trust material. An offline kit and a run with
+networking blocked remain separate work. GitHub's offline procedure requires
+independently trusted root material and describes the limits of later
+revocation discovery.
+[Offline verification guidance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline)
 
 | Evidence | Required decision |
 | --- | --- |
-| Approved workflow, tag, source commit and matching artifact digest | Accept if verification exits zero and archive metadata agrees |
+| Approved workflow, tag, source commit, canonical certificate ID and matching artifact digest | Accept only if the helper exits zero and archive metadata agrees |
 | Changed bytes or mismatched digest | Reject |
 | Different workflow, repository, issuer or self-hosted runner | Reject |
 | Different source commit or ref, even with valid signature | Reject |
-| Missing bundle, wrong predicate or verifier failure | Reject |
+| Missing evidence, wrong predicate or verifier failure | Reject |
+| Missing, wrong or mixed certificate repository IDs; ambiguous verifier JSON | Reject |
+
+This policy binds artifact bytes to the approved signing identity. It does not
+prove runtime behavior, reproducible builds, absence of vulnerabilities, or
+that a trusted workflow acted honestly. A compromised or malicious approved
+workflow can still sign malicious bytes. Trust in the reviewed helper, local
+Python/CLI, approved source, GitHub OIDC and Sigstore remains necessary.
 
 ## Expiration and recovery
 
@@ -104,8 +154,36 @@ The run creates test archives marked `v0.0.0` and requests provenance for the
 five archives and their checksum manifest. This creates public transparency
 log entries. Dispatch only an approved run and record its URL and source SHA.
 
-The validation uses the test workflow's exact identity and ref and requires
-successful verification of all six subjects. Using the same verified bundle,
-the run then checks that changed bytes, a different workflow identity and a
+The shared helper's explicit `--validation` mode fixes the certificate identity
+to `https://github.com/Chaebin-Park/naru/.github/workflows/release-attestation-validation.yml@refs/heads/ci/release-attestation-validation`
+and the source ref to `refs/heads/ci/release-attestation-validation`. It requires
+the same canonical repository ID and all other constraints. This mode is
+mutually exclusive with production `--version`; do not use it to accept
+production releases.
+
+The validation requires successful helper verification of all six subjects.
+Using the same verified bundle, the run then checks that changed bytes, a
+different workflow identity and a
 different source commit are each rejected. A separate empty bundle checks
-absent evidence. The workflow has no release publishing step.
+absent evidence. Changed-byte and absent-evidence probes use the shared helper;
+wrong-workflow and wrong-source probes call `gh` directly with the other
+constraints retained, and any successful negative probe fails the job. The
+workflow has no release publishing step.
+
+## Existing release verification evidence
+
+On 2026-12-01, the shared helper and GitHub CLI 2.96.0 verified these existing
+v0.3.0 subjects with their downloaded bundles and independently established
+source `54c654b3166491d2fd95b61ea6964d58bf9aa7f5`:
+
+| Subject | SHA-256 | Result |
+| --- | --- | --- |
+| `SHA256SUMS` | `c618f90a9acc780635a389df303622215ab2ed541912655495ca70cab8e3d26b` | Accepted; certificate repository ID `1443888618` |
+| `naru_0.3.0_darwin_arm64.tar.gz` | `08d1157629c3ad1ed30b99544fdd98ddbfad73308f7417a999dc4186773daea7` | Accepted; certificate repository ID `1443888618` |
+
+Each subject was also cryptographically verified again with only the helper's
+expected repository ID changed to `1443888619` in a test process's memory.
+Both comparisons rejected the genuine certificate with exit 1 and no success
+output. The shipped helper has no expected-ID override. These checks used
+the installed CLI's normal trust material; they did not establish offline
+operation, sign new artifacts, or run the updated signing workflows.

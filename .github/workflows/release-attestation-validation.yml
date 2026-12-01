@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   validate:
-    if: github.repository == 'Chaebin-Park/naru' && github.ref == 'refs/heads/ci/release-attestation-validation'
+    if: github.repository == 'Chaebin-Park/naru' && github.repository_id == '1443888618' && github.ref == 'refs/heads/ci/release-attestation-validation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -55,9 +55,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.test-attestation.outputs.bundle-path }}
         run: |
-          verify() {
-            local subject=$1 bundle=$2 identity=$3 revision=$4
-            gh attestation verify "$subject" --bundle "$bundle" \
+          # Only negative probes use raw gh; any successful probe fails the job.
+          verify_mismatch() {
+            local identity=$1 revision=$2
+            gh attestation verify "$subject" --bundle "$BUNDLE" \
               --repo Chaebin-Park/naru --cert-identity "$identity" \
               --cert-oidc-issuer https://token.actions.githubusercontent.com \
               --signer-digest "$APPROVED_SOURCE" --source-digest "$revision" \
@@ -67,7 +68,7 @@ jobs:
           reject() {
             local label=$1
             shift
-            if verify "$@"; then
+            if "$@"; then
               echo "Unexpectedly accepted: $label" >&2
               exit 1
             fi
@@ -76,8 +77,9 @@ jobs:
 
           identity='https://github.com/Chaebin-Park/naru/.github/workflows/release-attestation-validation.yml@refs/heads/ci/release-attestation-validation'
           subject="$PACKAGE_DIR/SHA256SUMS"
-          for path in "$PACKAGE_DIR"/*.tar.gz "$PACKAGE_DIR"/*.zip "$subject"; do
-            verify "$path" "$BUNDLE" "$identity" "$APPROVED_SOURCE"
+          for path in "$PACKAGE_DIR"/*.tar.gz "$PACKAGE_DIR"/*.zip "$PACKAGE_DIR/SHA256SUMS"; do
+            python3 -B scripts/verify-release.py "$path" --bundle "$BUNDLE" \
+              --source "$APPROVED_SOURCE" --validation
           done
 
           tampered="$RUNNER_TEMP/tampered-checksums"
@@ -89,7 +91,9 @@ jobs:
           fi
           empty_bundle="$RUNNER_TEMP/missing-attestation.jsonl"
           : > "$empty_bundle"
-          reject "changed bytes" "$tampered" "$BUNDLE" "$identity" "$APPROVED_SOURCE"
-          reject "wrong signer" "$subject" "$BUNDLE" "${identity/.yml@/-other.yml@}" "$APPROVED_SOURCE"
-          reject "wrong source" "$subject" "$BUNDLE" "$identity" "$rejected_source"
-          reject "absent evidence" "$subject" "$empty_bundle" "$identity" "$APPROVED_SOURCE"
+          reject "changed bytes" python3 -B scripts/verify-release.py "$tampered" --bundle "$BUNDLE" \
+            --source "$APPROVED_SOURCE" --validation
+          reject "wrong signer" verify_mismatch "${identity/.yml@/-other.yml@}" "$APPROVED_SOURCE"
+          reject "wrong source" verify_mismatch "$identity" "$rejected_source"
+          reject "absent evidence" python3 -B scripts/verify-release.py "$subject" --bundle "$empty_bundle" \
+            --source "$APPROVED_SOURCE" --validation

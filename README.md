@@ -44,7 +44,7 @@ Use the [Claude Code and Codex examples](examples/agent-hooks/README.md) to conf
 
 ## Downloads and support
 
-Download the archive for your operating system and architecture from the release page. Compare its SHA-256 digest with the release's `SHA256SUMS` before extracting it. For an attested release, verify the artifact's workflow, tag and source commit using the release trust policy. [Releases](https://github.com/Chaebin-Park/naru/releases) · [Release trust policy](docs/release-trust.md)
+Download the archive for your operating system and architecture from the release page. For an attested release, use `scripts/verify-release.py` from a separately reviewed local checkout to verify `SHA256SUMS` and each archive against the approved version, full source commit, workflow identity and immutable repository ID `1443888618`. Then compare the archive's SHA-256 digest with the verified manifest before extracting it. Follow the trust policy to establish the expected inputs independently of the download. [Releases](https://github.com/Chaebin-Park/naru/releases) · [Release trust policy](docs/release-trust.md)
 
 The following evidence was reviewed on 2026-12-01 for v0.3.0. All check commands require POSIX `sh` and the project's own tools.
 

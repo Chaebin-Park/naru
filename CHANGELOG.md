@@ -16,6 +16,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Fixed
 
+- Require immutable repository ID `1443888618` in every cryptographically verified release certificate, using a shared fail-closed verification helper and repository-ID conditions in both signing workflows.
+
 - Bind normalized effective timeouts, including the default, to check and surface definitions. Different timeouts invalidate input-bound evidence; equivalent duration spellings match. Reject timeouts below 1ms, which cannot produce a positive execution-record timeout. Prior evidence requires a fresh run after upgrading.
 
 - Track executable shell and Python test helpers in this repository's dogfood test receipt so helper edits invalidate previous results.
