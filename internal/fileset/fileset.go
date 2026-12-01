@@ -223,7 +223,7 @@ type Selection struct {
 func ReservedPatterns() []string { return append([]string{}, alwaysExcluded...) }
 
 // Select lists paths with the same inclusion and exclusion rules used by Compute.
-// It does not read file contents, execute checks, or write runtime state.
+// It does not read selected file contents, execute checks, or write runtime state.
 func Select(root string, include, exclude []string) (Selection, error) {
 	inc, err := NewMatcher(include)
 	if err != nil {

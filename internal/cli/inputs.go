@@ -72,7 +72,14 @@ func cmdInputs(args []string, env Env) int {
 	return writeInputsReport(env, report, *asJSON, exitOK)
 }
 
-func writeInputsReport(env Env, r inputsReport, asJSON bool, code int) int {
+func writeInputsReport(env Env, r inputsReport, asJSON bool, code int) (result int) {
+	stdout, stderr := &outputWriter{Writer: env.Stdout}, &outputWriter{Writer: env.Stderr}
+	env.Stdout, env.Stderr = stdout, stderr
+	defer func() {
+		if stdout.err != nil || stderr.err != nil {
+			result = exitInternal
+		}
+	}()
 	if asJSON {
 		if err := json.NewEncoder(env.Stdout).Encode(r); err != nil {
 			return exitInternal

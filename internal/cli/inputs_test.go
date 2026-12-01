@@ -165,4 +165,9 @@ func TestInputsPreviewBoundaries(t *testing.T) {
 			t.Fatalf("output failure reported success: %v exit %d", args, code)
 		}
 	}
+	for _, args := range [][]string{{"inputs", "has-readme"}, {"inputs", "missing"}, {"inputs"}} {
+		if code := Run(args, Env{Dir: root, Stdout: brokenOutput{}, Stderr: brokenOutput{}}); code != exitInternal {
+			t.Fatalf("diagnostic output failure: %v exit %d", args, code)
+		}
+	}
 }
