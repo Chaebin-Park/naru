@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-061",
+  "previous": "NARU-060",
+  "base": "c8b8ae8d54d323c2130b4a725a833628ef711901",
+  "status": "active",
+  "plan": {
+    "title": "Diagnose local check prerequisites without execution or repair",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "naru doctor [--mode M] [--json] diagnoses config, mode resolution, required shell/declared tools and OS, workdirs and selected input counts without executing configured checks/version probes, evaluating receipts, writing state, installing or repairing. Optional agent hook JSON presence/syntax and naru PATH are advisory, never proof of loaded hooks or passing checks.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestDoctorReadOnly"
+      },
+      {
+        "id": "AC-2",
+        "description": "Text and versioned JSON share readiness and exit semantics: 0 local check prerequisites ready, 1 actionable missing prerequisite, 64 usage/config/mode error and 70 inspection/output failure. Tests cover missing config/tool/workdir/inputs, invalid mode/stored state, unsupported OS, malformed optional hooks, output errors, and unchanged state/check execution markers. Native Windows CI includes these fixtures.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestDoctorBoundaries"
+      }
+    ],
+    "limitations": [
+      "Local declared-check prerequisites only. No tool version/service health verification, automatic dependency inference, baseline/policy satisfaction, trust changes, process recovery or live agent hook proof. Retain the existing explicit --json CLI convention and parser-error stderr behavior."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
