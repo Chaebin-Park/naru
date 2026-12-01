@@ -30,7 +30,8 @@ type launcherSnapshot struct {
 }
 
 func launcherFixtureArgs(role, dir, mode string, deadline time.Time) []string {
-	return []string{os.Args[0], "-test.run=^TestWindowsLauncherFixture$", "-test.timeout=3m", "--windows-launcher", role, dir, mode, strconv.FormatInt(deadline.UnixNano(), 10)}
+	// Stop testing's flag parser before the private positional fixture protocol.
+	return []string{os.Args[0], "-test.run=^TestWindowsLauncherFixture$", "-test.timeout=3m", "--", role, dir, mode, strconv.FormatInt(deadline.UnixNano(), 10)}
 }
 
 func launcherSpec(t *testing.T, role, mode string) shellLaunchSpec {
@@ -135,7 +136,7 @@ func launcherObserveDead(t *testing.T, handles []syscall.Handle, deadline time.T
 // keep their output handles without writing after readiness. Only a release
 // file, native termination, or the failing safety deadline ends their lifetime.
 func TestWindowsLauncherFixture(t *testing.T) {
-	if len(os.Args) < 8 || os.Args[3] != "--windows-launcher" {
+	if len(os.Args) < 8 || os.Args[3] != "--" {
 		return
 	}
 	role, dir, mode := os.Args[4], os.Args[5], os.Args[6]

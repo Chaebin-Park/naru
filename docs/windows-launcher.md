@@ -143,3 +143,16 @@ package-qualified obligations, raw JSON events, batch commands/counts and any
 failure report. Native CI execution and exact-source review are required before
 W1 can close. Actual keyboard Ctrl-C evidence and W2 publication behavior are
 outside this preparatory change.
+
+## Initial native regression
+
+The first exact-source run at `e461b006f06a835c6bb15e0c42f8f050cbb05333`
+([Windows run 46601727923](https://github.com/Chaebin-Park/naru/actions/runs/46601727923))
+failed in the ordinary batch. The fixture's private arguments lacked Go's `--`
+flag terminator, so subprocesses exited before entering their fixture roles.
+The inheritance observer also looked up `CompareObjectHandles` in Kernel32;
+the documented [export is KernelBase](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-compareobjecthandles).
+The fixture now terminates flag parsing and resolves that procedure before
+importing any observation handle. Existing native ABI, context, I/O, lifetime
+and inheritance cases remain mandatory regression checks; no failed or missing
+case is accepted as evidence. Fresh exact-source native acceptance is pending.

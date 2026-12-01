@@ -24,6 +24,12 @@ import (
 // noninherited handle value for another object. The imported observation handle
 // is closed immediately and never participates in owned-job lifetime.
 func launcherInheritedObject(process, original syscall.Handle) (bool, error) {
+	// CompareObjectHandles is exported by KernelBase, not Kernel32. Resolve
+	// before importing a handle so an unavailable procedure cannot leak it.
+	compare := syscall.NewLazyDLL("kernelbase.dll").NewProc("CompareObjectHandles")
+	if err := compare.Find(); err != nil {
+		return false, err
+	}
 	self, err := syscall.GetCurrentProcess()
 	if err != nil {
 		return false, err
@@ -36,7 +42,7 @@ func launcherInheritedObject(process, original syscall.Handle) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	r, _, _ := jobKernel.NewProc("CompareObjectHandles").Call(uintptr(original), uintptr(imported))
+	r, _, _ := compare.Call(uintptr(original), uintptr(imported))
 	return r != 0, syscall.CloseHandle(imported)
 }
 
