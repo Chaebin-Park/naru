@@ -3,7 +3,7 @@
   "id": "NARU-064",
   "previous": "NARU-063",
   "base": "b7671778507a3e0810b42e970d29e24bbf9222f9",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Bind release verification to the immutable source repository ID",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "This adds an immutable repository identity constraint to the existing GitHub/Sigstore trust policy. It does not create offline-root distribution, OS signing/notarization, reproducible builds or a new release. No new dependency, key, credential or repository setting. Tests use synthetic verifier output only where explicitly marked; existing release re-verification is recorded separately."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "02cffabe3b0f6a1d00ef4635ca27c4955d78a08e",
+  "evidence": "4d64bdef5585585b5fa6bf08e54ceb22f9c5fd6db4b17ef56029718150032366"
 }
