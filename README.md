@@ -68,6 +68,12 @@ Live hook evidence covers Claude Code 2.1.318 and Codex CLI 0.166.0 on the recor
 
 Performance results apply to their recorded workloads. A matched Linux warm comparison at source `c15a6d6` measured ordinary status p95 at 0.792 seconds and reader-guarded collection at 3.409 seconds (10,000 files, 100 MiB, three checks, 30 samples each). Ordinary status met the proposed two-second target on that fixture; guarded time includes monitoring overhead. [Measurement results](docs/linux-status-measurement.md)
 
+Development snapshot: the internal Windows launcher at `7555785` passed 395
+native test executions with no skips or failures. It is not yet connected to
+check or extractor execution. Product activation and actual keyboard Ctrl-C
+evidence remain future work; the v0.3.0 support table above is unchanged.
+[Verified implementation and limits](docs/windows-launcher.md)
+
 ## Contribute
 
 See the [contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The project is distributed under the [MIT License](LICENSE).

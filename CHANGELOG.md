@@ -30,6 +30,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Changed
 
+- Record exact-source native acceptance of the unwired Windows launcher and synchronize the English/Korean development notices. Product execution and published v0.3.0 support remain unchanged.
+
 - Align English and Korean platform/agent support matrices with the published v0.3.0 evidence and distinguish historical measurements from current support claims.
 
 ## [0.3.0] - 2026-11-23

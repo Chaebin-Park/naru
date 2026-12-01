@@ -151,6 +151,11 @@ families, 95 mandatory leaves, four ten-run repetition batches and warmed
 32-round churn. The workflow retains raw native events and rejects missing,
 duplicate, inconsistent, skipped or failed cases and nonzero exits. Existing
 Windows product behavior remains conservative until a later atomic activation.
-No native execution result for this new launcher is claimed by this preparatory
-entry. Exact-source native CI and independent review remain required; earlier
-feasibility results and local cross-vet do not satisfy that requirement.
+Implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce` subsequently passed
+[Windows run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520)
+on Go 1.23.12 windows/amd64. Independent counting confirmed all five batches:
+95 ordinary leaves, 395 total leaf executions, 444 top-level/leaf run-pass pairs
+and zero skips/failures. After 32 fixed warmup rounds, 32 measured rounds kept
+handles at 114 and goroutines at two. See the [verified W1 snapshot](windows-launcher.md#verified-w1-snapshot--2026-12-01)
+for source identity, failed-run history and review limits. This is acceptance
+of the unwired launcher, not product activation or keyboard Ctrl-C evidence.

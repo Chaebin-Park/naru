@@ -11,8 +11,9 @@ ownership, explicit standard-handle transport, separate natural-drain and
 cleanup deadlines, and independent completion facts. It remains unwired to
 both checks and extractors. Existing product behavior, public-context capture,
 receipt reasons and recovery policy are unchanged. Its 95-leaf native acceptance
-and counted repetitions require exact-source Windows Go 1.23.12 execution;
-cross-vet is not runtime evidence. See the [launcher contract and manifest](windows-launcher.md).
+and counted repetitions passed on exact implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce`
+with Windows Go 1.23.12: 395 leaf executions across five batches, zero skips or
+failures. Cross-vet is not runtime evidence. See the [launcher contract and verified snapshot](windows-launcher.md).
 
 ## Public context binding (NARU-066)
 

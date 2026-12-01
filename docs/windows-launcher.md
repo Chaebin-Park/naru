@@ -159,7 +159,7 @@ the documented [export is KernelBase](https://learn.microsoft.com/en-us/windows/
 The fixture now terminates flag parsing and resolves that procedure before
 importing any observation handle. Existing native ABI, context, I/O, lifetime
 and inheritance cases remain mandatory regression checks; no failed or missing
-case is accepted as evidence. Fresh exact-source native acceptance is pending.
+case was accepted as evidence. The final exact-source result is recorded below.
 
 The follow-up at `d3d43341c7c442fed7819a95feb77fb0f01bdbc3`
 ([Windows run 46603352540](https://github.com/Chaebin-Park/naru/actions/runs/46603352540))
@@ -167,5 +167,34 @@ passed 94 of the 95 ordinary leaves. Churn alone failed: handles increased from
 102 to 108 after one warmup round, with goroutines unchanged at two. This does
 not establish whether the extra handles are runtime initialization or an owned
 resource leak. The fixed full-workload warmup and thread diagnostics above make
-that boundary observable without relaxing the allowance. Fresh measured churn
-and all five complete batches remain required.
+that boundary observable without relaxing the allowance.
+
+## Verified W1 snapshot — 2026-12-01
+
+Implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce`, tree
+`e4e759d686430ad6434f000ee735eb90d7c929db`, passed
+[native Windows run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520)
+on Windows Server 2025 with Go 1.23.12 windows/amd64. All five raw event batches
+were independently counted against the frozen pre-implementation obligations:
+95 ordinary leaves plus 30 selected leaves repeated ten times, totaling 395
+leaf executions and 444 top-level/leaf run-pass pairs, with zero skips or
+failures. The workflow artifact records the exact clean source and tools.
+
+After 32 fixed warmup rounds, 32 measured success/failure/cancellation rounds
+retained 114 handles before and after, with goroutines unchanged at two. Initial
+handles were 87; thread-creation records were 6/9/9 before warmup, at baseline
+and after measurement. The four-handle allowance was unchanged. This proves
+the measured warmed workload stayed within its resource budget; it does not
+identify the cause of the earlier source's handle increase.
+
+The same implementation passed the full local task gate, fresh analysis with
+zero findings, [Linux minimum/current Go](https://github.com/Chaebin-Park/naru/actions/runs/46604716540)
+and [Web CI](https://github.com/Chaebin-Park/naru/actions/runs/46604716698).
+Independent source review reported zero remaining findings; dedicated LSP/AST
+review tooling was unavailable. NARU-067 closed at
+`e85e435844332f406ad847ba1da5040f22c56c55`. Later documentation and task metadata
+commits do not change which implementation these native results certify.
+
+The launcher remains unwired. Product activation, receipt publication changes
+and actual keyboard Ctrl-C evidence remain separate work; v0.3.0 behavior and
+support claims are unchanged.
