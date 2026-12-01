@@ -7,7 +7,7 @@ naru baseline extract --json dummy.contract
 naru baseline diff --json dummy.contract
 ```
 
-Declare a surface directly in config or through a [local pack](packs.md). It uses `run`, `inputs`, `workdir`, `timeout`, `requires`, and `extractor_version`. Stdout follows the [surface JSON contract](surface-contract.md); stderr is diagnostic text. This supports trusted project extractors, not automatic language/AST discovery.
+Declare a surface directly in config or through a [local pack](packs.md). It uses `run`, `inputs`, `workdir`, `timeout`, `requires`, optional `bind`, and `extractor_version`. Stdout follows the [surface JSON contract](surface-contract.md); stderr is diagnostic text. This supports trusted project extractors, not automatic language/AST discovery.
 
 ## Execution and candidate state
 
@@ -26,11 +26,13 @@ Capture uses a bounded writer that does not expose bypassing `io.ReaderFrom` met
 
 Candidate files use mode 0600 and directories 0700. Symlinks and special entries in evidence paths are rejected. Snapshot identities, duplicate keys, canonical bytes and content digest are checked when read. These are local integrity checks, not signatures or authorization. There is no filesystem snapshot or physical power-loss durability guarantee, and no defense against a hostile same-user process racing paths. Locks serialize cooperating surface operations; a same-named ordinary check lock may conservatively contend with a `surface-`-prefixed surface lock.
 
+[Public context binding](context-binding.md) uses the same captured environment for the before observation and extractor launch, with a fresh after/current capture. Changed or rejected context cannot publish a ready snapshot. Diff and approval revalidate context; blocked status fallbacks track progress but cannot grant authority. Surface content `digest` remains semantic and does not include observed context.
+
 ## Diff and empty results
 
 An approval record is read from `.naru/baselines/<surface>.json`. It contains the snapshot and review metadata in one file. Ordinary extraction never touches this path. Old bare snapshots remain readable for comparison but require explicit approval before they can produce `unchanged`. A record does not authenticate who approved it.
 
-Diff first requires a ready candidate whose input digest matches current files and definitions. Missing, failed, running, recovery-required or stale candidates cannot produce an unchanged report. Corrupt state is an error, not a missing-baseline fallback.
+Diff first requires a ready candidate whose input digest matches current files, definitions and declared public context. Missing, failed, running, recovery-required or stale candidates cannot produce an unchanged report. Corrupt state is an error, not a missing-baseline fallback.
 
 The report contains `surface_id`, `state`, `old_digest` (null if absent), `new_digest`, `input_digest`, `candidate_count`, `baseline_revision`, `definition_changed`, and sorted `added`, `removed`, `modified` arrays. Added/removed items include values; modified items include before/after values. The states are:
 

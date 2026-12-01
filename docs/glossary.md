@@ -36,7 +36,7 @@ A check runs a command. A gate evaluates evidence. A gate does not run checks au
 | relay | 사용자 중계 | A person runs a prepared request and submits evidence. NARU does not run the remote command itself. Valid results can support local completion. Valid passing results can also satisfy the corresponding pre-push check. Other required checks and NOT VERIFIED recovery conditions still apply. CI runs checks separately. See [relay](relay.md). |
 | waiver | 기한부 예외 | Permission to leave a requirement unmet within a defined scope and time. It is not a passing receipt. This feature is deferred beyond the MVP. No waiver registration or acceptance is part of the MVP. |
 | policy index | 정책 색인 | Links between tool rules and their reasons. |
-| not-run | 실행하지 못함 | The result recorded when a declared prerequisite (a tool or OS) is unavailable, so the check did not run. It never satisfies a gate. |
+| not-run | 실행하지 못함 | The result recorded when a declared prerequisite (a tool or OS) is unavailable or declared public context is rejected, so the check did not run. It never satisfies a gate. |
 | human-relayed | 사람이 중계한 출처 | The source label for evidence submitted through relay. |
 | waived | 예외 허용 상태 | A proposed exception decision, separate from check success. It is deferred with waivers. |
 

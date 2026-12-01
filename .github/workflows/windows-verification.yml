@@ -49,6 +49,35 @@ jobs:
       - name: Verify observation compatibility and failure boundaries
         shell: bash
         run: go test -count=1 -v ./internal/observation ./internal/runner ./internal/status ./internal/baseline ./internal/policy ./internal/relay ./internal/cli -run '^(TestUnboundCompatibility|TestObservationProgrammingErrors|TestObservationFailures|TestCommonReportIntegration)$'
+      - name: Accept public context binding on native Go 1.23.12
+        shell: pwsh
+        run: |
+          $expected = @{
+            config = @('TestContextBindingConfig', 'TestContextBindingDefinitionPurity')
+            observation = @('TestContextBindingObservation', 'TestContextBindingEnvironmentNames', 'TestContextBindingProcessPlatform', 'TestContextBindingEnvironmentNames/native_children/ascii_case', 'TestContextBindingEnvironmentNames/native_children/duplicates_equal', 'TestContextBindingEnvironmentNames/native_children/duplicates_different', 'TestContextBindingEnvironmentNames/native_children/kelvin', 'TestContextBindingEnvironmentNames/native_children/long_s', 'TestContextBindingEnvironmentNames/native_children/systemroot_empty')
+            runner = @('TestContextBindingLaunchSnapshot', 'TestContextBindingExecutionTransitions', 'TestContextBindingDenialPublication', 'TestContextBindingLaunchSnapshot/check/systemroot', 'TestContextBindingLaunchSnapshot/extractor/systemroot', 'TestContextBindingLaunchSnapshot/check/changed', 'TestContextBindingLaunchSnapshot/extractor/changed')
+            receipt = @('TestContextBindingRecordValidation')
+            status = @('TestContextBindingAuthorityConsumers', 'TestContextBindingPolicyCompatibility')
+            relay = @('TestContextBindingRelayAdmission')
+            cli = @('TestContextBindingCLI', 'TestContextBindingPrivacy')
+          }
+          $evidence = Join-Path $env:RUNNER_TEMP 'windows-context-acceptance.jsonl'
+          go test -count=1 -timeout=4m -json ./internal/config ./internal/observation ./internal/runner ./internal/receipt ./internal/status ./internal/baseline ./internal/policy ./internal/relay ./internal/cli -run '^TestContextBinding' | Tee-Object -FilePath $evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $events = Get-Content $evidence | ForEach-Object { $_ | ConvertFrom-Json }
+          if (@($events | Where-Object { $_.Action -eq 'skip' }).Count -ne 0) {
+            throw 'Public context acceptance must not skip any Windows scenario'
+          }
+          foreach ($package in $expected.Keys) {
+            foreach ($name in $expected[$package]) {
+              $pkg = 'github.com/Chaebin-Park/naru/internal/' + $package
+              $runs = @($events | Where-Object { $_.Package -eq $pkg -and $_.Test -eq $name -and $_.Action -eq 'run' })
+              $passes = @($events | Where-Object { $_.Package -eq $pkg -and $_.Test -eq $name -and $_.Action -eq 'pass' })
+              if ($runs.Count -ne 1 -or $passes.Count -ne 1) {
+                throw "Missing native context acceptance evidence for $package/$name"
+              }
+            }
+          }
       - name: Verify cancellation, timeout, ownership and inspected recovery
         shell: bash
         run: go test -count=1 -v ./internal/runner -run '^(TestWindowsCancellationRecovery|TestDuplicateExecutionCannotChangeOwner)$'

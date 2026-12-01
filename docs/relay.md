@@ -2,6 +2,8 @@
 
 A relay lets a person run a configured check in an environment NARU cannot access and submit its result. NARU validates the request, current local inputs, reported execution and artifact bytes. It does not connect to the target or execute a remote command.
 
+Checks with [public context binding](context-binding.md), including platform-only binding, are unsupported by relay. `relay_context_unsupported` means invalid usage (64) for new requests, not-ready (1) for submissions and incompatible status. Admission precedes context capture, export, authority replacement and pending/accepted evaluation. Submission repeats admission after copying; a newly added binding prevents acceptance and preserves pending authority. Unbound relay still ignores local execution prerequisites. No remote context is attested.
+
 A valid relay result can satisfy that check locally, including Stop and pre-push. Other checks and the existing NOT VERIFIED condition still apply. CI must run `naru check --evidence ci` and use that command's result; `status` and pre-push are not substitutes for CI execution.
 
 ## Request and submission

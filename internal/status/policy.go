@@ -37,7 +37,7 @@ func evaluatePolicy(root string, cfg *config.Config, rep *Report) error {
 		if indexErr != nil {
 			return indexErr
 		}
-		inputs, hashErr := observation.Surface(root, cfg, idx.Surface)
+		inputs, hashErr := observation.Surface(root, cfg, idx.Surface, nil)
 		if hashErr != nil {
 			return hashErr
 		}

@@ -253,7 +253,13 @@ func cmdCheck(args []string, env Env) int {
 		}
 		failed++
 		if r.Result == receipt.ResultNotRun {
-			_, _ = fmt.Fprintf(env.Stdout, "NOT-RUN %s: %s\n", n, out.Record.Execution.Unavailable.Message())
+			message := "declared public context rejected"
+			if out.Record.Execution.Unavailable != nil {
+				message = out.Record.Execution.Unavailable.Message()
+			} else if out.Record.Inputs.Reason != nil {
+				message = *out.Record.Inputs.Reason
+			}
+			_, _ = fmt.Fprintf(env.Stdout, "NOT-RUN %s: %s\n", n, message)
 			continue
 		}
 		if out.Record.Inputs.Validity != receipt.InputsMatched {

@@ -8,6 +8,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Added
 
+- Add optional per-check/surface public context binding with finite environment allowlists and process OS/architecture selectors. Capture one launch environment, enforce before/after/current freshness and durable context denial, preserve unbound evidence, and reject bound relay. Bound local records use schema 2 policy `before-after-public-context-v1`; declarations and limits are documented in [public context binding](docs/context-binding.md).
+
 - Add `naru doctor [--mode M] [--json]` for read-only local prerequisite diagnostics and advisory hook-file checks, without executing configured checks, version probes or hooks, and without automatic repair.
 
 - Add `naru inputs [--json] <check>` to preview declared file selection, exclusions and unmatched candidates without executing checks or writing runtime state.
@@ -15,6 +17,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 - Compare ordinary and guarded Linux warm status on one prepared workload with alternating sample order, separate summaries and guard timing counters.
 
 ### Fixed
+
+- Preserve manual-recovery guidance for abandoned running and terminal `owner_lost` records when context bindings change; rerunning cannot bypass that recovery requirement.
 
 - Require immutable repository ID `1443888618` in every cryptographically verified release certificate, using a shared fail-closed verification helper and repository-ID conditions in both signing workflows.
 

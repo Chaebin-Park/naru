@@ -18,8 +18,8 @@ const (
 )
 
 // Check observes a configured check without probing execution prerequisites.
-// Both purposes use the existing unbound definition and input encoding.
-func Check(root string, cfg *config.Config, name string, purpose Purpose) (fileset.Digest, error) {
+// A nil context captures fresh context only when the definition binds it.
+func Check(root string, cfg *config.Config, name string, purpose Purpose, captured *Context) (fileset.Digest, error) {
 	if purpose != Local && purpose != Relay {
 		return fileset.Digest{}, fmt.Errorf("observation: unknown check purpose %q", purpose)
 	}
@@ -27,14 +27,30 @@ func Check(root string, cfg *config.Config, name string, purpose Purpose) (files
 	if !ok {
 		return fileset.Digest{}, fmt.Errorf("observation: unknown check %q", name)
 	}
-	return fileset.Compute(root, ch.Inputs, cfg.Exclude, cfg.Fingerprint(name))
+	if purpose == Relay {
+		if err := RelayAdmission(ch); err != nil {
+			return fileset.Digest{}, err
+		}
+	}
+	return compute(root, ch, cfg.Exclude, cfg.Fingerprint(name), captured)
 }
 
 // Surface observes extractor inputs without changing semantic surface identity.
-func Surface(root string, cfg *config.Config, name string) (fileset.Digest, error) {
+func Surface(root string, cfg *config.Config, name string, captured *Context) (fileset.Digest, error) {
 	def, ok := cfg.Surfaces[name]
 	if !ok {
 		return fileset.Digest{}, fmt.Errorf("observation: unknown surface %q", name)
 	}
-	return fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(name))
+	return compute(root, def.Check, cfg.Exclude, cfg.SurfaceFingerprint(name), captured)
+}
+
+func compute(root string, ch config.Check, exclude []string, definition string, captured *Context) (fileset.Digest, error) {
+	if ch.Bind != nil {
+		salt, err := contextSalt(definition, ch.Bind, captured)
+		if err != nil {
+			return fileset.Digest{}, err
+		}
+		definition = salt
+	}
+	return fileset.Compute(root, ch.Inputs, exclude, definition)
 }

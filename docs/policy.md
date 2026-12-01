@@ -71,7 +71,9 @@ Before publication, the policy and surface locks protect revalidation of the can
 
 Definition digests bind the index, selected surface definition and exclusions, declared adapter/tool configuration, and rationale files. Changing rule scope or definitions makes an existing baseline incompatible; it must not appear to resolve violations. Version 1 has no automatic migration, reset or growth-approval command.
 
-Source content has a separate input digest, so ordinary code fixes remain comparable. Candidates and review previews must match current inputs, but old baseline source hashes are not required to match current source. After a reduction is approved, a removed identity reappears as new.
+Optional [public context binding](context-binding.md) contributes canonical declarations to pure policy definitions, never ambient values. Source validation and approval reobserve bound context; rejected context cannot approve or reuse a successful source. Changing a declaration may make the baseline incompatible and requires explicit review through supported workflows; no automatic migration is added.
+
+Source content and declared public context have a separate input digest, so ordinary code fixes remain comparable. Candidates and review previews must match current inputs, but old baseline source hashes are not required to match current source. After a reduction is approved, a removed identity reappears as new.
 
 Local files remain editable by their owner. Deleting the baseline is a manual policy reset, not an automatic repair supported by these commands. Detached/malicious adapters and same-user concurrent file tampering are outside the process and locking boundary. No tools are installed and no remote processes are started.
 

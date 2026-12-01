@@ -102,7 +102,7 @@ func validateSource(root string, idx *Index, snapshotDigest, inputDigest string)
 	if !ok {
 		return ErrStale
 	}
-	now, e := observation.Surface(root, cfg, idx.Surface)
+	now, e := observation.Surface(root, cfg, idx.Surface, nil)
 	if e != nil {
 		return e
 	}

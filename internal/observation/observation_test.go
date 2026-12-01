@@ -26,11 +26,11 @@ const surfaceDefinition = `{"Definition":"{\"run\":\"true\",\"workdir\":\"\",\"t
 // These helpers initially exercised the original config/fileset boundary. The
 // fixed expectations were verified there before any production caller migrated.
 func observeCheck(root string, cfg *config.Config, name string) (fileset.Digest, error) {
-	local, err := Check(root, cfg, name, Local)
+	local, err := Check(root, cfg, name, Local, nil)
 	if err != nil {
 		return local, err
 	}
-	relay, err := Check(root, cfg, name, Relay)
+	relay, err := Check(root, cfg, name, Relay, nil)
 	if err != nil || relay != local {
 		return fileset.Digest{}, fmt.Errorf("relay observation differs from local: %+v / %+v: %v", relay, local, err)
 	}
@@ -38,7 +38,7 @@ func observeCheck(root string, cfg *config.Config, name string) (fileset.Digest,
 }
 
 func observeSurface(root string, cfg *config.Config, name string) (fileset.Digest, error) {
-	return Surface(root, cfg, name)
+	return Surface(root, cfg, name, nil)
 }
 
 func compatibilityWrite(t *testing.T, root, rel, text string) {
@@ -200,16 +200,16 @@ func TestObservationProgrammingErrors(t *testing.T) {
 	}
 	root := filepath.Join(t.TempDir(), "missing")
 	for _, purpose := range []Purpose{"", "unknown"} {
-		d, err := Check(root, cfg, "c", purpose)
+		d, err := Check(root, cfg, "c", purpose, nil)
 		if err == nil || err.Error() != fmt.Sprintf("observation: unknown check purpose %q", purpose) || d != (fileset.Digest{}) {
 			t.Fatalf("unknown purpose reached observation: %+v %v", d, err)
 		}
 	}
-	d, err := Check(root, cfg, "missing", Local)
+	d, err := Check(root, cfg, "missing", Local, nil)
 	if err == nil || err.Error() != `observation: unknown check "missing"` || d != (fileset.Digest{}) {
 		t.Fatalf("unknown check reached observation: %+v %v", d, err)
 	}
-	d, err = Surface(root, cfg, "missing")
+	d, err = Surface(root, cfg, "missing", nil)
 	if err == nil || err.Error() != `observation: unknown surface "missing"` || d != (fileset.Digest{}) {
 		t.Fatalf("unknown surface reached observation: %+v %v", d, err)
 	}

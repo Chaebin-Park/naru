@@ -18,6 +18,19 @@ import (
 // StateSchema and InputPolicy identify the execution evidence contract.
 const StateSchema = 2
 const InputPolicy = "before-after-v1"
+const PublicContextPolicy = "before-after-public-context-v1"
+
+// PolicyFor selects the contract required by a check declaration.
+func PolicyFor(ch config.Check) string {
+	if ch.Bind != nil {
+		return PublicContextPolicy
+	}
+	return InputPolicy
+}
+func contextReason(s string) bool {
+	return s == "context_env_absent" || s == "context_env_value" || s == "context_env_ambiguous"
+}
+
 const (
 	PhaseRunning      = "running"
 	PhaseTerminal     = "terminal"
@@ -87,7 +100,7 @@ func utc(t time.Time) bool { _, offset := t.Zone(); return !t.IsZero() && offset
 // Validate rejects inconsistent evidence before either storage or evaluation.
 func (r Record) Validate(check string) error {
 	bad := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalid, why) }
-	if r.Schema != StateSchema || r.Inputs.Policy != InputPolicy {
+	if r.Schema != StateSchema || (r.Inputs.Policy != InputPolicy && r.Inputs.Policy != PublicContextPolicy) {
 		return ErrUnsupported
 	}
 	if !config.NamePattern.MatchString(check) || r.Check != check {
@@ -107,8 +120,15 @@ func (r Record) Validate(check string) error {
 		return bad("log identity")
 	}
 	if e.Result != nil && *e.Result == ResultNotRun {
-		if r.Phase != PhaseTerminal || r.FinishedAt == nil || !utc(*r.FinishedAt) || r.FinishedAt.Before(r.StartedAt) || e.ExitCode != nil || e.DurationMS == nil || *e.DurationMS != 0 || e.Unavailable == nil || !e.Unavailable.Validate() || i.Validity != InputsUnobserved || i.Before != (InputDigest{}) || i.After != nil || i.Reason != nil {
+		if r.Phase != PhaseTerminal || r.FinishedAt == nil || !utc(*r.FinishedAt) || r.FinishedAt.Before(r.StartedAt) || e.ExitCode != nil || e.DurationMS == nil || *e.DurationMS != 0 || i.Validity != InputsUnobserved || i.Before != (InputDigest{}) || i.After != nil {
 			return bad("not-run fields")
+		}
+		if e.Unavailable != nil {
+			if !e.Unavailable.Validate() || i.Reason != nil {
+				return bad("not-run prerequisite fields")
+			}
+		} else if i.Policy != PublicContextPolicy || i.Reason == nil || !contextReason(*i.Reason) {
+			return bad("not-run context fields")
 		}
 		return nil
 	}
@@ -159,7 +179,9 @@ func (r Record) Validate(check string) error {
 		switch *i.Reason {
 		case "input_read_failed", "definition_unreadable", "empty_inputs", "owner_lost":
 		default:
-			return bad("input reason")
+			if i.Policy != PublicContextPolicy || !contextReason(*i.Reason) {
+				return bad("input reason")
+			}
 		}
 	default:
 		return bad("input validity")

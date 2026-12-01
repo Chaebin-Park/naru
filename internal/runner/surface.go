@@ -79,7 +79,11 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 			return fail("workdir_invalid", err)
 		}
 	}
-	before, err := observation.Surface(root, cfg, name)
+	var captured *observation.Context
+	if def.Bind != nil {
+		captured = observation.Capture()
+	}
+	before, err := observation.Surface(root, cfg, name, captured)
 	if err != nil {
 		return fail("input_error", err)
 	}
@@ -97,7 +101,12 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	stderr := tailBuffer{}
 	cmd := exec.CommandContext(ctx, "sh", "-c", def.Run) // #nosec G204 -- Explicit trusted project extractor command, same shell boundary as checks.
 	cmd.Dir = filepath.Join(root, filepath.FromSlash(def.Workdir))
-	cmd.Env = append(os.Environ(), "NARU_SURFACE="+name, "NARU_ROOT="+root)
+	if captured != nil {
+		cmd.Env = captured.Env
+	} else {
+		cmd.Env = os.Environ()
+	}
+	cmd.Env = append(cmd.Env, "NARU_SURFACE="+name, "NARU_ROOT="+root)
 	cmd.Stdin = bytes.NewReader(stdin)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -135,7 +144,7 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	if !ok {
 		return fail("definition_changed", baseline.ErrStale)
 	}
-	after, err := observation.Surface(root, afterCfg, name)
+	after, err := observation.Surface(root, afterCfg, name, nil)
 	if err != nil {
 		return fail("input_error", err)
 	}

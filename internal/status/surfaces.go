@@ -39,7 +39,7 @@ func evaluateSurfaces(root string, cfg *config.Config, rep *Report) error {
 		if err != nil {
 			// A blocked row still tracks edits for the Stop progress breaker. This
 			// digest never upgrades the failed baseline inspection to a pass.
-			inputs, hashErr := observation.Surface(root, cfg, name)
+			inputs, hashErr := observation.Surface(root, cfg, name, nil)
 			if hashErr != nil {
 				return fmt.Errorf("surface %q inputs: %w", name, hashErr)
 			}

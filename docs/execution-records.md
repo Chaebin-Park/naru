@@ -20,7 +20,7 @@ New state uses temporary files, checked writes, file sync, close, directory prep
 
 Schema 2 requires explicit nullable fields and rejects missing keys, unexpected nulls, unknown keys, duplicate JSON keys, trailing JSON, incorrect check/run identity, unsupported contracts, and inconsistent result/input combinations. The command result, provenance label, execution phase, and input validity are separate fields. Provenance does not authenticate who ran the command.
 
-A check passes only when its record is terminal, the command result is `pass`, input validity is `matched`, and the current hash and file count still match. The digest covers selected paths, content, executable bits, symlink target strings, and the canonical check definition: `run/workdir/timeout/inputs/exclude`, plus declared nonempty `requires` (sorted lists) and selected pack content when present. Since NARU-062, the timeout is the normalized effective duration, including the default; earlier timeout-free evidence requires a fresh run. Tool versions, environment values, and symlink target contents are not included.
+A check passes only when its record is terminal, the command result is `pass`, input validity is `matched`, and the current hash and file count still match. The digest covers selected paths, content, executable bits, symlink target strings, and the canonical check definition: `run/workdir/timeout/inputs/exclude`, plus declared nonempty `requires` (sorted lists) and selected pack content when present. Since NARU-062, the timeout is the normalized effective duration, including the default; earlier timeout-free evidence requires a fresh run. Unbound evidence does not include environment values or process platform. Optional [public context binding](context-binding.md) adds finite declared selections and selected process platform; tool identity/versions and symlink target contents remain outside the digest.
 
 Before/after comparison detects changes observed at those two boundaries, including a reloaded command/input definition. It is not a snapshot: A→B→A changes and changes during a multi-file read can escape detection. Checks that mutate their own inputs need a clean rerun. A zero-exit command can produce `input-changed` or `input-error`; this is not a successful check.
 
@@ -32,8 +32,10 @@ A structurally valid schema 1 receipt remains readable with its original result 
 encoder and return its digest, count and Git/walk source. Checks explicitly select
 Local or Relay purpose; neither observer probes prerequisites. Definitions remain
 pure config fingerprints. Callers still own prerequisite ordering, config reloads,
-failure mappings and publication. This foundation introduces no binding syntax,
-receipt policy/schema change, environment capture or tool identity measurement.
+failure mappings and publication. Bound Local observations add the versioned public
+context salt; bound Relay observations reject before capture. A supplied concrete
+context is used by both the before observation and launcher; nil means a fresh
+capture for a bound definition. Unbound observations never capture context.
 
 `observation.TestUnboundCompatibility` freezes literal fingerprints and hashes
 verified against the original config/fileset calls before migration. It covers
@@ -102,8 +104,18 @@ Implementation references: [flock handle lifetime](https://man7.org/linux/man-pa
 
 After locking and reloading configuration, the runner inspects `requires.os`, implicit `sh`, and `requires.tools`. It does not execute probes. When unavailable, it archives prior state and publishes terminal `not-run` before log I/O. A log failure returns 70 but cannot restore a previous successful record. Input hashing and command execution are skipped.
 
-Schema 2 adds optional `execution.unavailable: {reason, subject}` with reason `missing_tool` or `unsupported_platform`. A `not-run` record has null exit code, zero duration, equal start/finish times, input validity `unobserved`, an empty before digest and null after digest/reason. Other results cannot carry `unavailable`. Earlier schema 2 records remain readable; older binaries may reject these new values and are not supported for downgrade.
+Schema 2 adds optional `execution.unavailable: {reason, subject}` with reason `missing_tool` or `unsupported_platform`. A prerequisite `not-run` record has null exit code, zero duration, equal start/finish times, input validity `unobserved`, an empty before digest and null after digest/reason. Other results cannot carry `unavailable`. Earlier schema 2 records remain readable; older binaries may reject these new values and are not supported for downgrade.
 
 `status` reports `not-run` for saved unavailable records, or when the current prerequisites are missing and no running or invalid record takes precedence. A saved unavailable record remains unsatisfied after tools return; only a new successful run clears it. A fresh project without evidence is `missing` only when its prerequisites are available. `check` returns 1 for unavailable prerequisites; malformed declarations return 64. Status, Stop, and pre-push retain their existing policy and exit-code mappings.
 
 Executable presence is not tool-version, service-health, credential, or connectivity verification. There is no automatic installation or remote execution. The environment can change after inspection. Tests: `TestUnavailableEnvironmentLifecycle`, `TestUnsupportedPlatformDoesNotRun`, `TestNotRunRecordValidation`, `TestUnavailableLogFailureCannotRestorePriorPass`, and `TestUnavailableRequirementsCLI`.
+
+## Public context policy
+
+Optional `bind` activates `before-after-public-context-v1` within schema 2. Unbound runs keep `before-after-v1` and exact previous serialization. Expected policy is checked before a record can pass, even if its digests match. Unknown policies remain unsupported and never fall back to legacy evidence.
+
+The runner retains the starting policy and pure definition across configuration changes. Successful after observation of an added, removed or changed binding yields `changed/definition_changed`. Rejected after context yields `unreadable` with a bounded context reason; an old-policy run that gains a rejected binding uses `definition_unreadable`. The command result remains separate.
+
+Before-context denial has terminal result `not-run`, zero duration, null exit code, zero before digest, null after digest, validity `unobserved` and reason `context_env_absent`, `context_env_value` or `context_env_ambiguous`. It omits `execution.unavailable`; prerequisite denial retains its existing shape. Denial is persisted before log I/O, so even log open/write/sync/close failure cannot restore earlier success. Failed state publication prevents launch. Both CLI and status handle the two denial forms. Current-context rejection is unsatisfied `input-error` with a bounded reason.
+
+See [public context binding](context-binding.md) for strict YAML limits, Windows name/SYSTEMROOT behavior, privacy scope, native validation requirements and the boundary-observation limits. `TestContextBindingLaunchSnapshot`, `TestContextBindingExecutionTransitions`, `TestContextBindingDenialPublication`, `TestContextBindingRecordValidation` and `TestContextBindingPolicyCompatibility` cover the activated execution contract.

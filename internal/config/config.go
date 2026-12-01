@@ -70,6 +70,7 @@ type Check struct {
 	Timeout    string       `yaml:"timeout"`
 	Workdir    string       `yaml:"workdir"`
 	Requires   Requirements `yaml:"requires"`
+	Bind       *Binding     `yaml:"bind"`
 	packDigest string
 }
 
@@ -133,6 +134,9 @@ func decode(data []byte) (*Config, error) {
 }
 
 func decodeYAML(data []byte, dst any) error {
+	if err := preflightBindings(data); err != nil {
+		return err
+	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(dst); err != nil {
@@ -172,6 +176,9 @@ func (c *Config) Validate() error {
 	}
 	for _, name := range sortedKeys(c.Checks) {
 		ch := c.Checks[name]
+		if err := ch.Bind.Validate(); err != nil {
+			errs = append(errs, fmt.Errorf("check %q: %w", name, err))
+		}
 		if err := ch.Requires.validate(); err != nil {
 			errs = append(errs, fmt.Errorf("check %q: %w", name, err))
 		}
@@ -293,6 +300,7 @@ func (c *Config) fingerprint(ch Check) string {
 		requires = &value
 	}
 	b, _ := json.Marshal(struct {
+		Bind     *Binding      `json:"bind,omitempty"`
 		Pack     string        `json:"pack,omitempty"`
 		Requires *Requirements `json:"requires,omitempty"`
 		Run      string        `json:"run"`
@@ -300,7 +308,7 @@ func (c *Config) fingerprint(ch Check) string {
 		Timeout  string        `json:"timeout"`
 		Inputs   []string      `json:"inputs"`
 		Exclude  []string      `json:"exclude"`
-	}{ch.packDigest, requires, ch.Run, ch.Workdir, ch.TimeoutDuration().String(), ch.Inputs, c.Exclude})
+	}{ch.Bind.Canonical(), ch.packDigest, requires, ch.Run, ch.Workdir, ch.TimeoutDuration().String(), ch.Inputs, c.Exclude})
 	return string(b)
 }
 

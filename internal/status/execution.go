@@ -120,16 +120,28 @@ func evaluateCheck(root string, cfg *config.Config, name string, now time.Time) 
 		if r.Phase == receipt.PhaseRunning {
 			return set(Interrupted, "owner_lost", "execution owner exited without a terminal record; manual recovery required")
 		}
+		if r.Inputs.Reason != nil && *r.Inputs.Reason == "owner_lost" {
+			return set(InputError, "owner_lost", "execution cleanup was not confirmed; inspect surviving processes before manual recovery")
+		}
+		if r.Inputs.Policy != receipt.PolicyFor(cfg.Checks[name]) {
+			return set(Incompatible, "policy_mismatch", "receipt input policy does not match the current binding; rerun the check")
+		}
 	}
 	ch := cfg.Checks[name]
 	if r := e.Record; r != nil && r.Execution.Result != nil && *r.Execution.Result == receipt.ResultNotRun {
-		return set(NotRun, r.Execution.Unavailable.Reason, r.Execution.Unavailable.Message())
+		if r.Execution.Unavailable != nil {
+			return set(NotRun, r.Execution.Unavailable.Reason, r.Execution.Unavailable.Message())
+		}
+		return set(NotRun, *r.Inputs.Reason, "declared public context was rejected; correct context and rerun the check")
 	}
 	if unavailable := environment.Inspect(ch.Requires); unavailable != nil {
 		return set(NotRun, unavailable.Reason, unavailable.Message())
 	}
-	d, err := observation.Check(root, cfg, name, observation.Local)
+	d, err := observation.Check(root, cfg, name, observation.Local, nil)
 	if err != nil {
+		if reason := observation.ContextReason(err); reason != "" {
+			return set(InputError, reason, err.Error())
+		}
 		return row, err
 	}
 	row.CurrentHash = d.Hash

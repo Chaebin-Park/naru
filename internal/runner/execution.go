@@ -85,14 +85,21 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	if !ok {
 		return Outcome{}, fmt.Errorf("check %q was removed", name)
 	}
+	policy, definition := receipt.PolicyFor(ch), cfg.Fingerprint(name)
 	unavailable := environment.Inspect(ch.Requires)
+	var captured *observation.Context
+	var denial string
 	var before fileset.Digest
 	if unavailable == nil {
-		before, err = observation.Check(root, cfg, name, observation.Local)
-		if err != nil {
+		if ch.Bind != nil {
+			captured = observation.Capture()
+		}
+		before, err = observation.Check(root, cfg, name, observation.Local, captured)
+		denial = observation.ContextReason(err)
+		if err != nil && denial == "" {
 			return Outcome{}, err
 		}
-		if before.FileCount == 0 {
+		if denial == "" && before.FileCount == 0 {
 			return Outcome{}, ErrEmptyInputs
 		}
 	}
@@ -115,12 +122,12 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	elapsedStart := time.Now()
 	r := receipt.Record{Schema: receipt.StateSchema, Check: name, RunID: id, Phase: receipt.PhaseRunning, StartedAt: started,
 		Provenance: receipt.Provenance{Kind: opt.Evidence}, Execution: receipt.Execution{Command: ch.Run, Workdir: dir, TimeoutMS: ch.TimeoutDuration().Milliseconds(), LogPath: logRel, NaruVersion: opt.Version},
-		Inputs: receipt.Inputs{Policy: receipt.InputPolicy, Before: inputDigest(before), Validity: receipt.InputsPending}}
+		Inputs: receipt.Inputs{Policy: policy, Before: inputDigest(before), Validity: receipt.InputsPending}}
 	if parent.Err() != nil {
 		return Outcome{}, ErrInterrupted
 	}
 	// Persist denial before log I/O can fail and leave an earlier pass authoritative.
-	if unavailable != nil {
+	if unavailable != nil || denial != "" {
 		result, duration := receipt.ResultNotRun, int64(0)
 		r.Phase = receipt.PhaseTerminal
 		r.FinishedAt = &started
@@ -128,8 +135,15 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 		r.Execution.DurationMS = &duration
 		r.Execution.Unavailable = unavailable
 		r.Inputs.Validity = receipt.InputsUnobserved
+		if denial != "" {
+			r.Inputs.Reason = &denial
+		}
 		if err := store.Begin(r); err != nil {
-			return Outcome{}, fmt.Errorf("save unavailable execution: %w", err)
+			operation := "save unavailable execution"
+			if denial != "" {
+				operation = "save context-denied execution"
+			}
+			return Outcome{}, fmt.Errorf("%s: %w", operation, err)
 		}
 	}
 	if info, err := os.Lstat(filepath.Dir(logPath)); err == nil && !info.IsDir() {
@@ -153,8 +167,12 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	if _, err := fmt.Fprintf(logFile, "naru: check %q, run %s\n$ %s\n(dir: %s, inputs: %d files)\n\n", name, id, ch.Run, dir, before.FileCount); err != nil {
 		return Outcome{}, err
 	}
-	if unavailable != nil {
-		_, writeErr := fmt.Fprintln(logFile, "naru: not-run: "+unavailable.Message())
+	if unavailable != nil || denial != "" {
+		message := denial
+		if unavailable != nil {
+			message = unavailable.Message()
+		}
+		_, writeErr := fmt.Fprintln(logFile, "naru: not-run: "+message)
 		syncErr := logFile.Sync()
 		closed = true
 		closeErr := logFile.Close()
@@ -179,7 +197,12 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "sh", "-c", ch.Run) // #nosec G204 -- Trusted project checks explicitly execute configured shell commands.
 	cmd.Dir = filepath.Join(root, filepath.FromSlash(dir))
-	cmd.Env = append(os.Environ(), "NARU_CHECK="+name, "NARU_ROOT="+root, "NARU_RUN_ID="+id)
+	if captured != nil {
+		cmd.Env = captured.Env
+	} else {
+		cmd.Env = os.Environ()
+	}
+	cmd.Env = append(cmd.Env, "NARU_CHECK="+name, "NARU_ROOT="+root, "NARU_RUN_ID="+id)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	cmd.WaitDelay = waitDelay
@@ -223,7 +246,7 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	r.Execution.Result = &result
 	r.Execution.ExitCode = &exitCode
 	r.Execution.DurationMS = &duration
-	r.Inputs = afterInputs(root, name, cfg, r.Inputs.Before)
+	r.Inputs = afterInputs(root, name, definition, r.Inputs)
 	if unresolved || errors.Is(runErr, exec.ErrWaitDelay) || (runtime.GOOS == "windows" && (result == receipt.ResultCancelled || result == receipt.ResultTimeout)) {
 		reason := "owner_lost"
 		r.Inputs.After = nil
@@ -251,8 +274,9 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 func inputDigest(d fileset.Digest) receipt.InputDigest {
 	return receipt.InputDigest{Hash: d.Hash, FileCount: d.FileCount, FileSource: string(d.Source)}
 }
-func afterInputs(root, name string, beforeConfig *config.Config, before receipt.InputDigest) receipt.Inputs {
-	i := receipt.Inputs{Policy: receipt.InputPolicy, Before: before, Validity: receipt.InputsUnreadable}
+func afterInputs(root, name string, definition string, starting receipt.Inputs) receipt.Inputs {
+	before := starting.Before
+	i := receipt.Inputs{Policy: starting.Policy, Before: before, Validity: receipt.InputsUnreadable}
 	reason := "definition_unreadable"
 	i.Reason = &reason
 	cfg, err := config.Load(root)
@@ -264,8 +288,14 @@ func afterInputs(root, name string, beforeConfig *config.Config, before receipt.
 		return i
 	}
 	reason = "input_read_failed"
-	after, err := observation.Check(root, cfg, name, observation.Local)
+	after, err := observation.Check(root, cfg, name, observation.Local, nil)
 	if err != nil {
+		if code := observation.ContextReason(err); code != "" {
+			reason = "definition_unreadable"
+			if i.Policy == receipt.PublicContextPolicy {
+				reason = code
+			}
+		}
 		return i
 	}
 	if after.FileCount == 0 {
@@ -278,7 +308,7 @@ func afterInputs(root, name string, beforeConfig *config.Config, before receipt.
 	i.Reason = nil
 	if d.Hash != before.Hash || d.FileCount != before.FileCount {
 		reason = "inputs_changed"
-		if cfg.Fingerprint(name) != beforeConfig.Fingerprint(name) {
+		if cfg.Fingerprint(name) != definition {
 			reason = "definition_changed"
 		}
 		i.Validity = receipt.InputsChanged

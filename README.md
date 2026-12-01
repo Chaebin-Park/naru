@@ -23,6 +23,12 @@ Use `naru doctor --json` (development version) to inspect local prerequisites fo
 
 The development version binds the effective check timeout to its evidence. Equivalent durations such as `30s` and `30000ms` match when other inputs stay unchanged; different durations invalidate prior results. Pack files are also hashed, so editing a pack manifest invalidates its evidence even for an equivalent timeout spelling. Timeouts must be at least `1ms`. After upgrading from v0.3.0, rerun checks and refresh relay/surface evidence through their normal workflows, even when using the default timeout. Do not edit saved evidence to restore a pass.
 
+## Bind public execution context
+
+In the development version, add `bind: {version: 1, env: [{name: BUILD_MODE, mode: public-value, values: [dev, prod], allow_absent: false}], platform: [os, arch]}` to an individual check or surface to require fresh evidence for those public settings. Either `env` or `platform` may be omitted. Without `bind`, environment values and process platform remain unbound. `doctor` and `inputs` still report prerequisites and file selection only.
+
+Only declare finite values safe to disclose. Rejected values block execution without entering context hashes, records or diagnostics; ordinary command output is not redacted. On Windows, missing `SYSTEMROOT` becomes present-empty and requires `""` in its allowlist if declared. Bound checks cannot use relay. Binding observes the launch boundary: A→B→A changes, shell overrides, undeclared dependencies, tool identity, symlink target contents and hostile local changes remain outside the guarantee. [Configuration, compatibility and limits](docs/context-binding.md)
+
 ## Read the result and enforce it
 
 | Result | Action |

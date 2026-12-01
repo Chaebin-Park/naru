@@ -17,6 +17,9 @@ func evaluateRelay(root string, cfg *config.Config, name string, r receipt.Relay
 		row.State, row.Reason, row.Message = state, reason, message
 		return row, nil
 	}
+	if err := observation.RelayAdmission(cfg.Checks[name]); err != nil {
+		return set(Incompatible, "relay_context_unsupported", err.Error())
+	}
 	if err := r.Validate(name); err != nil {
 		return set(Invalid, "invalid_receipt", "relay receipt is corrupt or inconsistent")
 	}
@@ -38,7 +41,7 @@ func evaluateRelay(root string, cfg *config.Config, name string, r receipt.Relay
 	if !receipt.RelayDefinitionMatches(r.Packet, cfg) {
 		return set(Stale, "inputs_changed", "check definition changed since the relay request")
 	}
-	d, err := observation.Check(root, cfg, name, observation.Relay)
+	d, err := observation.Check(root, cfg, name, observation.Relay, nil)
 	if err != nil {
 		return row, err
 	}

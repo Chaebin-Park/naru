@@ -4,6 +4,12 @@ This document preserves the NARU-006 baseline from 2026-11-04 and dated addition
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 
+## Public context binding (NARU-066)
+
+The development version adds optional per-check/surface `bind`, including pack entries, with strict finite public environment allowlists and process OS/architecture selectors. Unbound definitions, digests, records and diagnostic behavior remain unchanged. Both launchers use the environment captured for their before observation; after/current observations capture fresh context. Bound local evidence uses schema 2 `before-after-public-context-v1`, and expected-policy mismatch blocks before pass. Context denial is durable `not-run` without prerequisite metadata; failures cannot reuse old success.
+
+Baseline/policy approval revalidates bound freshness. Context failures cannot publish ready surface snapshots. Bound relay is rejected before export, authority changes and pending/accepted decisions, with submission admission repeated after copy. Pure policy definitions and semantic surface digests remain separate from observed values. See [public context binding](context-binding.md) for bounds, Windows rules, privacy and limits. Native context verification and predecessor-binary rejection require their own evidence; historical platform results below do not establish them.
+
 ## Native Windows lifecycle (NARU-041)
 
 Native Windows runner context cancellation, timeout, same-check concurrent
@@ -72,7 +78,7 @@ Evidence label: `--evidence` > `NARU_EVIDENCE` > `ci` when `CI` is nonempty > `l
 
 ## Inputs and evaluation
 
-The input digest covers selected root-relative paths, file contents, executable bits, symlink target strings (not dereferenced target contents), and a definition fingerprint containing `run`, `workdir`, normalized effective timeout, `inputs`, and `exclude`, plus declared requirements and selected pack content when present. It does **not** include toolchain versions, environment values, or Git HEAD. Legacy receipts may retain HEAD as diagnostic metadata; schema 2 does not use it. Files outside the declared inputs do not invalidate a receipt.
+The input digest covers selected root-relative paths, file contents, executable bits, symlink target strings (not dereferenced target contents), and a definition fingerprint containing `run`, `workdir`, normalized effective timeout, `inputs`, and `exclude`, plus declared requirements and selected pack content when present. Unbound evidence does **not** include environment values or process platform. Optional public context binding adds declared finite selections and selected process platform. Toolchain identity/versions and Git HEAD remain outside the digest. Legacy receipts may retain HEAD as diagnostic metadata; schema 2 does not use it. Files outside the declared inputs do not invalidate a receipt.
 
 Since NARU-062, equivalent timeout spellings such as `30s`/`30000ms` and omitted/default `10m` have equal fingerprints when other fingerprint inputs are unchanged; different effective durations differ, including fractional milliseconds. Pack content remains independently bound, so changing a selected pack manifest changes its fingerprint even for an equivalent timeout spelling. Configured timeouts must be at least 1ms to satisfy the execution record's positive `timeout_ms` contract. This applies to checks and surface extractors. Earlier timeout-free definitions no longer match, including when the default is unchanged. Existing records stay readable but cannot supply current evidence: rerun checks and refresh relay/candidate evidence through the normal workflows. Receipt schemas are unchanged and no stored evidence is rewritten.
 

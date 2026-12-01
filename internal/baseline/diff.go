@@ -63,7 +63,7 @@ func inspect(root, name string) (*Report, *surface.Snapshot, error) {
 	if state == nil || state.Phase != "ready" {
 		return nil, nil, ErrNotReady
 	}
-	current, err := observation.Surface(root, cfg, name)
+	current, err := observation.Surface(root, cfg, name, nil)
 	if err != nil {
 		return nil, nil, err
 	}

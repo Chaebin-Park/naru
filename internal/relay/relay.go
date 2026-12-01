@@ -84,7 +84,7 @@ func load(root, check string) (*config.Config, error) {
 	return cfg, nil
 }
 func inputDigest(root, check string, cfg *config.Config) (receipt.InputDigest, error) {
-	d, err := observation.Check(root, cfg, check, observation.Relay)
+	d, err := observation.Check(root, cfg, check, observation.Relay, nil)
 	if err != nil {
 		return receipt.InputDigest{}, fmt.Errorf("%w: input read: %v", ErrNotReady, err)
 	}
@@ -132,6 +132,9 @@ func New(root, check string, options NewOptions) (packet receipt.RelayPacket, re
 	cfg, err := load(root, check)
 	if err != nil {
 		return packet, err
+	}
+	if err := observation.RelayAdmission(cfg.Checks[check]); err != nil {
+		return packet, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	store := receipt.NewStateStore(root)
 	if err := replaceable(store, check); err != nil {
@@ -271,6 +274,9 @@ func fresh(root string, p receipt.RelayPacket, now time.Time) error {
 	cfg, err := load(root, p.Check)
 	if err != nil {
 		return fmt.Errorf("%w: definition unavailable: %v", ErrNotReady, err)
+	}
+	if err := observation.RelayAdmission(cfg.Checks[p.Check]); err != nil {
+		return fmt.Errorf("%w: %w", ErrNotReady, err)
 	}
 	if !receipt.RelayDefinitionMatches(p, cfg) {
 		return fmt.Errorf("%w: definition changed", ErrNotReady)
