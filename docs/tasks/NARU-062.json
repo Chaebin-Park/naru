@@ -3,7 +3,7 @@
   "id": "NARU-062",
   "previous": "NARU-061",
   "base": "5609942394c533349a77f814239b6b9456e6899f",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Bind effective timeout to verification definitions",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "This is the timeout portion of definition binding. Tool version, environment values, symlink target contents and immutable source execution remain separate work. The fingerprint change requires refreshing prior check/relay/surface evidence; no state is rewritten or migrated into a pass."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "3da063f50314e9addf09f5123d3db1aaf8f7565a",
+  "evidence": "8f8065ce679a18e52ebd222e572cab1603cd1c5f93f52d0379c458dbdd99f8ad"
 }
