@@ -3,7 +3,7 @@
   "id": "NARU-066",
   "previous": "NARU-065",
   "base": "4d6a2527e81fa1df8b4b466e60cd406b1de1801c",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Bind declared public environment selections and process platform atomically",
     "profile": "code-v1",
@@ -88,6 +88,6 @@
       "One coherent activation crosses parsing, fingerprints, launchers, receipts, status and relay; it is not split into partially enforced parser/consumer commits. Configuration remains version 1 and local receipt schema 2. Only finite public allowlists and optional process OS/architecture are supported. No secret-value handling, tool identity, symlink target contents, remote context attestation, continuous monitoring, atomic filesystem snapshot, automatic baseline migration or new dependency. Boundary changes that return to the original value between observations and shell-internal overrides remain outside the guarantee. Native platform skips are explicit gaps, not passing acceptance."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "0dfce85387c4480f919931ba1ed7bfe0a0abf35c",
+  "evidence": "b33f5aa6e51eb11bbadcd64a4e1953495e26f86e7349cab1c8d25db8c9fe62f0"
 }
