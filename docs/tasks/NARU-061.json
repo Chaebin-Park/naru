@@ -3,7 +3,7 @@
   "id": "NARU-061",
   "previous": "NARU-060",
   "base": "c8b8ae8d54d323c2130b4a725a833628ef711901",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Diagnose local check prerequisites without execution or repair",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Local declared-check prerequisites only. No tool version/service health verification, automatic dependency inference, baseline/policy satisfaction, trust changes, process recovery or live agent hook proof. Retain the existing explicit --json CLI convention and parser-error stderr behavior."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "1634946c0edf322d03e43c55546109f2eb9d46f0",
+  "evidence": "c7a8686ab9ff21c973a50ba904abf6969beaaa776c0561183099fceba42a891b"
 }
