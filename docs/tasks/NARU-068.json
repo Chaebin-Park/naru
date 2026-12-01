@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-068",
+  "previous": "NARU-067",
+  "base": "e85e435844332f406ad847ba1da5040f22c56c55",
+  "status": "active",
+  "plan": {
+    "title": "Record verified Windows launcher evidence in synchronized public documentation",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Document historical implementation 7555785e7ab1c0cbcb1660c3edce325d8163c2ce and successful native run 46604716520 with 95 ordinary leaves, 395 leaf executions across five batches, 444 run/pass pairs and zero skips/failures. Preserve the two failed-source histories and conservative resource-leak interpretation. Documentation must distinguish exact-source evidence from cross-vet and future integration.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestDuplicateExecutionCannotChangeOwner"
+      },
+      {
+        "id": "AC-2",
+        "description": "Keep English/Korean README notices synchronized and state that the verified launcher remains internal and unwired, published v0.3.0 support is unchanged, product activation and actual keyboard evidence remain future work. Update affected behavior and verification documents and Unreleased notes without modifying product code or acceptance criteria.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingLaunchSnapshot"
+      }
+    ],
+    "limitations": [
+      "Documentation only. No product activation, new release, new dependency, source test changes, private evidence/log publication, platform expansion, or claim that local metadata commits reran historical native evidence."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
