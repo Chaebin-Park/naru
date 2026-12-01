@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-064",
+  "previous": "NARU-063",
+  "base": "b7671778507a3e0810b42e970d29e24bbf9222f9",
+  "status": "active",
+  "plan": {
+    "title": "Bind release verification to the immutable source repository ID",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Require successful cryptographic provenance verification with all existing identity, issuer, full signer/source SHA, ref, predicate and hosted-runner constraints before inspecting unfiltered JSON. Every verified certificate must carry the independently established canonical repository ID. Reject missing, empty, malformed, duplicate, mixed or wrong identities and propagate verifier failure; do not trust predicate fields. Exercise the actual CLI wrapper with an isolated verifier stub and parser negative cases.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerification"
+      },
+      {
+        "id": "AC-2",
+        "description": "Wire both production and isolated-validation release workflows to the same verification wrapper and require the immutable repository ID in their job conditions. Preserve exact source, pinned actions, permissions and explicit production versus validation workflow/ref boundaries. Before closure, verify genuine v0.3.0 manifest/archive provenance and demonstrate rejection of a deliberately wrong expected immutable ID without signing or publishing new artifacts. Document exact trusted inputs and the verifier trust boundary.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "This adds an immutable repository identity constraint to the existing GitHub/Sigstore trust policy. It does not create offline-root distribution, OS signing/notarization, reproducible builds or a new release. No new dependency, key, credential or repository setting. Tests use synthetic verifier output only where explicitly marked; existing release re-verification is recorded separately."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
