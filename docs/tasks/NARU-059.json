@@ -3,7 +3,7 @@
   "id": "NARU-059",
   "previous": "NARU-058",
   "base": "294ba4ee43c68f88caa118f1bd529619a2e8dee2",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Include executable test helpers in dogfood input receipts",
     "profile": "code-v1",
@@ -18,6 +18,6 @@
       "Widen the existing test input declaration only. Existing checks, timeouts and required modes remain enforced."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "7dd84b96cc6c87ccd1b7bbf88ebd52332242fee4",
+  "evidence": "5cec1ee7337fc746d59bc4a92ee4bd5693daa1d08855dcdbf9aee8c7a3d5feb6"
 }
