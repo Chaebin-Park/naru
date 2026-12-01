@@ -211,6 +211,7 @@ class ProvenanceTests(unittest.TestCase):
                     prepare += '; printf "\\n# changed\\n" >> "$0"'
                 self.binary.write_text('#!/bin/sh\ncase "$1" in\ncheck) ' + prepare
                     + ';;\nstatus) ' + mutate + '; printf \'%s\\n\' \'{"satisfied":true,'
+                    '"unverified":{"present":false,"reason":null},'
                     '"checks":[{"check":"check0","state":"pass"}]}\';;\nesac\n')
                 self.binary.chmod(0o700)
                 run = subprocess.run([sys.executable, "-B", str(script), str(self.binary),
