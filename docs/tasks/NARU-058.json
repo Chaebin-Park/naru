@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-058",
+  "previous": "NARU-057",
+  "base": "8a2b880ce7acd716af2c296f8ae9f8babbd7b826",
+  "status": "active",
+  "plan": {
+    "title": "Compare ordinary and guarded status on one prepared Linux workload",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "An explicit Linux warm-cache comparison mode alternates collector order on one prepared manifest and requires valid matching status, unchanged binary and inputs for every sample. Ordinary and guarded samples have separate p50/p95/RSS and reader service/wait counters. Unsupported flag combinations fail before workload creation.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestStatusMeasurementHelper"
+      },
+      {
+        "id": "AC-2",
+        "description": "A pinned manual CI job binds source to its full SHA and preserves a successful 30-sample-per-collector, 10000-file/100MiB/three-check comparison with environment and binary provenance. Documentation distinguishes measurement overhead from ordinary latency.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestLinuxReaderGuardHelper"
+      }
+    ],
+    "limitations": [
+      "Warm synthetic workload only. No global cache reset, host interaction or production performance guarantee. The remote workload result supplements portable tests and is required before closing this task."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
