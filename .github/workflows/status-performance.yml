@@ -63,6 +63,10 @@ jobs:
               assert result['samples'] == len(result['samples_data']) == 30
               print(name, {k: result[k] for k in ('median_seconds', 'p95_seconds', 'max_rss_bytes')})
           PY
+      - name: Measure listing and content hashing stages
+        run: |
+          go test ./internal/fileset -run '^$' -bench '^BenchmarkLargeWorkspaceStages$' \
+            -benchtime=30x -count=1 > "$RUNNER_TEMP/performance/stages.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paired-status-performance

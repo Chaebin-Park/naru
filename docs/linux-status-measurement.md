@@ -14,6 +14,8 @@ This mode prepares exactly one 10,000-file/100MiB fixture, binary and set of thr
 
 The `paired-warm-collectors-v1` JSON records separate p50/p95 and child peak RSS, all measured rows, pair/order, manifest and binary hashes. Guarded rows additionally record permission-event count and wall nanoseconds spent in service calls and readiness waits inside the timed interval. Those counters are parts of the collector interval, not additive measurements of product CPU use. The remaining interval includes launch, child work, scheduling and reaping. Guard setup and post-sample content validation remain outside timing. `status-performance.yml` runs this comparison manually on a SHA-bound disposable Ubuntu runner and retains only synthetic results and environment metadata for 30 days.
 
+The job also runs `BenchmarkLargeWorkspaceStages` for 30 iterations per stage. A separate fixture has the same 10,000 files and total bytes. It measures listing and per-entry content/metadata hashing separately. These are in-process means for one input set, not paired CLI samples or an additive decomposition of the three-check wall time. The benchmark records allocations and throughput without imposing a machine-dependent timing assertion on correctness CI.
+
 The synthetic `scripts/measure-status.py` workload supports Linux and macOS. Linux uses `scripts/linux_status_measure.py`; macOS retains `/usr/bin/time -l`. Warm-cache still excludes one warmup; first-run includes exactly one first status after receipt preparation. Preparation reads inputs, so first-run is not cold. All public CLI cold-cache requests still exit 2 before preparation. Controller-only isolated-guest integration is described below; the public CLI does not provide a reset backend.
 
 ```sh
