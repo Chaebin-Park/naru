@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-060",
+  "previous": "NARU-059",
+  "base": "3704a40372da66362b3d3327da581f967f7bf72b",
+  "status": "active",
+  "plan": {
+    "title": "Explain declared check inputs without running checks",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "naru inputs [--json] \u003ccheck\u003e previews the exact root-relative file selection used by Compute, including selection source, configured globs, exclusions and unmatched candidates. It uses a shared selector, preserves existing digest semantics and never executes a check or writes runtime state.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestInputsPreview"
+      },
+      {
+        "id": "AC-2",
+        "description": "Text preview is bounded with an explicit omitted count; JSON contains complete sorted inventories. Empty selection exits 1, malformed usage or unknown check exits 64 and listing failure cannot appear successful. Git ignore, reserved state, add/delete, lock/build file and content mutations are covered. Parsed JSON requests return a versioned report on success, empty selection and configuration/listing errors; argument parse errors retain existing CLI stderr usage behavior.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestInputsPreviewBoundaries"
+      }
+    ],
+    "limitations": [
+      "This is a listing preview, not a pass verdict, dependency inference or atomic snapshot. Git-ignored paths omitted by the production lister are not exhaustively inventoried. Content and symlink hashing semantics remain unchanged."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
