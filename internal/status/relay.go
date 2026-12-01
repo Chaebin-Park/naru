@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/receipt"
 )
 
@@ -35,12 +35,10 @@ func evaluateRelay(root string, cfg *config.Config, name string, r receipt.Relay
 	if err := receipt.ValidateRelayEvidence(root, r, now); err != nil {
 		return set(Invalid, "relay_artifact_invalid", "relay artifact evidence is missing, changed or unreadable")
 	}
-	fingerprint := cfg.Fingerprint(name)
 	if !receipt.RelayDefinitionMatches(r.Packet, cfg) {
 		return set(Stale, "inputs_changed", "check definition changed since the relay request")
 	}
-	ch := cfg.Checks[name]
-	d, err := fileset.Compute(root, ch.Inputs, cfg.Exclude, fingerprint)
+	d, err := observation.Check(root, cfg, name, observation.Relay)
 	if err != nil {
 		return row, err
 	}

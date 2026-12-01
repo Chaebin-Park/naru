@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/policy"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 )
@@ -37,8 +37,7 @@ func evaluatePolicy(root string, cfg *config.Config, rep *Report) error {
 		if indexErr != nil {
 			return indexErr
 		}
-		def := cfg.Surfaces[idx.Surface]
-		inputs, hashErr := fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(idx.Surface))
+		inputs, hashErr := observation.Surface(root, cfg, idx.Surface)
 		if hashErr != nil {
 			return hashErr
 		}

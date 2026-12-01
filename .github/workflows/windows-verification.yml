@@ -46,6 +46,9 @@ jobs:
       - name: Verify input previews, diagnostics and timeout-bound evidence
         shell: bash
         run: go test -count=1 -v ./internal/cli -run '^Test(InputsPreview|Doctor|TimeoutDefinitionInvalidatesLocalReceipt)'
+      - name: Verify observation compatibility and failure boundaries
+        shell: bash
+        run: go test -count=1 -v ./internal/observation ./internal/runner ./internal/status ./internal/baseline ./internal/policy ./internal/relay ./internal/cli -run '^(TestUnboundCompatibility|TestObservationProgrammingErrors|TestObservationFailures|TestCommonReportIntegration)$'
       - name: Verify cancellation, timeout, ownership and inspected recovery
         shell: bash
         run: go test -count=1 -v ./internal/runner -run '^(TestWindowsCancellationRecovery|TestDuplicateExecutionCannotChangeOwner)$'

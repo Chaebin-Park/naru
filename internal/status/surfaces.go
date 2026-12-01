@@ -9,7 +9,7 @@ import (
 
 	"github.com/Chaebin-Park/naru/internal/baseline"
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 )
 
@@ -39,8 +39,7 @@ func evaluateSurfaces(root string, cfg *config.Config, rep *Report) error {
 		if err != nil {
 			// A blocked row still tracks edits for the Stop progress breaker. This
 			// digest never upgrades the failed baseline inspection to a pass.
-			def := cfg.Surfaces[name]
-			inputs, hashErr := fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(name))
+			inputs, hashErr := observation.Surface(root, cfg, name)
 			if hashErr != nil {
 				return fmt.Errorf("surface %q inputs: %w", name, hashErr)
 			}

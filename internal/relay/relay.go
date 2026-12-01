@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/receipt"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 )
@@ -84,7 +84,7 @@ func load(root, check string) (*config.Config, error) {
 	return cfg, nil
 }
 func inputDigest(root, check string, cfg *config.Config) (receipt.InputDigest, error) {
-	d, err := fileset.Compute(root, cfg.Checks[check].Inputs, cfg.Exclude, cfg.Fingerprint(check))
+	d, err := observation.Check(root, cfg, check, observation.Relay)
 	if err != nil {
 		return receipt.InputDigest{}, fmt.Errorf("%w: input read: %v", ErrNotReady, err)
 	}

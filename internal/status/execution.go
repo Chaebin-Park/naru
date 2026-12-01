@@ -10,7 +10,7 @@ import (
 
 	"github.com/Chaebin-Park/naru/internal/config"
 	"github.com/Chaebin-Park/naru/internal/environment"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/receipt"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 )
@@ -128,7 +128,7 @@ func evaluateCheck(root string, cfg *config.Config, name string, now time.Time) 
 	if unavailable := environment.Inspect(ch.Requires); unavailable != nil {
 		return set(NotRun, unavailable.Reason, unavailable.Message())
 	}
-	d, err := fileset.Compute(root, ch.Inputs, cfg.Exclude, cfg.Fingerprint(name))
+	d, err := observation.Check(root, cfg, name, observation.Local)
 	if err != nil {
 		return row, err
 	}

@@ -9,7 +9,7 @@ import (
 
 	"github.com/Chaebin-Park/naru/internal/baseline"
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 	"github.com/Chaebin-Park/naru/internal/runner"
 )
@@ -98,11 +98,11 @@ func validateSource(root string, idx *Index, snapshotDigest, inputDigest string)
 	if e != nil {
 		return e
 	}
-	def, ok := cfg.Surfaces[idx.Surface]
+	_, ok := cfg.Surfaces[idx.Surface]
 	if !ok {
 		return ErrStale
 	}
-	now, e := fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(idx.Surface))
+	now, e := observation.Surface(root, cfg, idx.Surface)
 	if e != nil {
 		return e
 	}

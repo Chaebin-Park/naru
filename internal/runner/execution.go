@@ -16,6 +16,7 @@ import (
 	"github.com/Chaebin-Park/naru/internal/config"
 	"github.com/Chaebin-Park/naru/internal/environment"
 	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/receipt"
 	"github.com/Chaebin-Park/naru/internal/runlock"
 )
@@ -87,7 +88,7 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	unavailable := environment.Inspect(ch.Requires)
 	var before fileset.Digest
 	if unavailable == nil {
-		before, err = fileset.Compute(root, ch.Inputs, cfg.Exclude, cfg.Fingerprint(name))
+		before, err = observation.Check(root, cfg, name, observation.Local)
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -258,12 +259,12 @@ func afterInputs(root, name string, beforeConfig *config.Config, before receipt.
 	if err != nil {
 		return i
 	}
-	ch, ok := cfg.Checks[name]
+	_, ok := cfg.Checks[name]
 	if !ok {
 		return i
 	}
 	reason = "input_read_failed"
-	after, err := fileset.Compute(root, ch.Inputs, cfg.Exclude, cfg.Fingerprint(name))
+	after, err := observation.Check(root, cfg, name, observation.Local)
 	if err != nil {
 		return i
 	}

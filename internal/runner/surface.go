@@ -14,7 +14,7 @@ import (
 	"github.com/Chaebin-Park/naru/internal/baseline"
 	"github.com/Chaebin-Park/naru/internal/config"
 	"github.com/Chaebin-Park/naru/internal/environment"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/surface"
 )
 
@@ -79,7 +79,7 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 			return fail("workdir_invalid", err)
 		}
 	}
-	before, err := fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(name))
+	before, err := observation.Surface(root, cfg, name)
 	if err != nil {
 		return fail("input_error", err)
 	}
@@ -131,11 +131,11 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	if err != nil {
 		return fail("definition_unreadable", err)
 	}
-	afterDef, ok := afterCfg.Surfaces[name]
+	_, ok = afterCfg.Surfaces[name]
 	if !ok {
 		return fail("definition_changed", baseline.ErrStale)
 	}
-	after, err := fileset.Compute(root, afterDef.Inputs, afterCfg.Exclude, afterCfg.SurfaceFingerprint(name))
+	after, err := observation.Surface(root, afterCfg, name)
 	if err != nil {
 		return fail("input_error", err)
 	}

@@ -8,7 +8,7 @@ import (
 	"sort"
 
 	"github.com/Chaebin-Park/naru/internal/config"
-	"github.com/Chaebin-Park/naru/internal/fileset"
+	"github.com/Chaebin-Park/naru/internal/observation"
 	"github.com/Chaebin-Park/naru/internal/surface"
 )
 
@@ -51,7 +51,7 @@ func inspect(root, name string) (*Report, *surface.Snapshot, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	def, ok := cfg.Surfaces[name]
+	_, ok := cfg.Surfaces[name]
 	if !ok {
 		return nil, nil, fmt.Errorf("unknown surface %q", name)
 	}
@@ -63,7 +63,7 @@ func inspect(root, name string) (*Report, *surface.Snapshot, error) {
 	if state == nil || state.Phase != "ready" {
 		return nil, nil, ErrNotReady
 	}
-	current, err := fileset.Compute(root, def.Inputs, cfg.Exclude, cfg.SurfaceFingerprint(name))
+	current, err := observation.Surface(root, cfg, name)
 	if err != nil {
 		return nil, nil, err
 	}

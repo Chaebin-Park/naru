@@ -26,6 +26,53 @@ Before/after comparison detects changes observed at those two boundaries, includ
 
 A structurally valid schema 1 receipt remains readable with its original result and source. A matching legacy success is `incompatible` (`policy_mismatch`), because it has no after evidence. A different current hash is `stale`. Invalid old evidence is `invalid`. When a schema 2 state file exists, even corrupt or unsupported state prevents fallback to schema 1. Special files and symlinked evidence paths are rejected; this is not protection against a hostile local process changing paths concurrently.
 
+### Observation maintenance and regression coverage
+
+`internal/observation.Check` and `Surface` share the existing `fileset.Compute`
+encoder and return its digest, count and Git/walk source. Checks explicitly select
+Local or Relay purpose; neither observer probes prerequisites. Definitions remain
+pure config fingerprints. Callers still own prerequisite ordering, config reloads,
+failure mappings and publication. This foundation introduces no binding syntax,
+receipt policy/schema change, environment capture or tool identity measurement.
+
+`observation.TestUnboundCompatibility` freezes literal fingerprints and hashes
+verified against the original config/fileset calls before migration. It covers
+Git and walk, exclusions/reserved paths, content/definition changes, normalized
+timeouts, pack assets, executable bits and symlink target text. Local and Relay
+observations must both match these literals. Executable-bit cases explicitly skip
+on Windows; symlink cases skip there only when creation is unavailable. The
+executable fixture intentionally uses owner-only `0700` (G302), solely to exercise
+the mode byte in the digest.
+
+Each row below names subtests of that package's `TestObservationFailures`. The
+fixtures initialize and add to a real test-owned Git repository, then corrupt its
+index. They assert `git ls-files failed` to prove a **listing** error reached the
+observation branch; they are not selected-content read-failure evidence.
+
+| Production site (11 total) | Failure regression | Preserved outcome |
+| --- | --- | --- |
+| `runner/execution.go` before | runner `check_before` | No launch; prior receipt bytes unchanged |
+| `runner/execution.go` after | runner `check_after` | Command result retained; terminal inputs unreadable with no after digest |
+| `runner/surface.go` before | runner `surface_before` | No launch; failed candidate, approved bytes unchanged |
+| `runner/surface.go` after | runner `surface_after` | Successful extractor cannot publish ready candidate; approved bytes unchanged |
+| `status/execution.go` current | status `local_current` | Prior pass cannot hide current error; receipt bytes unchanged |
+| `status/surfaces.go` blocked fallback | status `surface_fallback` | Missing candidate stays blocked; progress observation returns error |
+| `status/policy.go` blocked fallback | status `policy_fallback` | Missing candidate stays blocked; progress observation returns error |
+| `status/relay.go` current | status `relay_current_without_local_tools` | Current error prevents pass without local execution prerequisites |
+| `baseline/diff.go` inspection/revalidation | baseline `inspect`, `approve`, `initial_approval` | No new approval; candidate and existing approved bytes unchanged |
+| `policy/check.go` source validation | policy `evaluate_source`, `approve_source` | Earlier successful source cannot be consumed; definition/candidate/approved bytes unchanged |
+| `relay/relay.go` request/freshness | relay `request`, `submit_before_copy`, `submit_after_copy` | No new packet or acceptance; current/pending authority bytes unchanged, including after artifact copy |
+
+`runner.TestUnreadableAfterInputs` retains genuine content-read coverage with an
+explicit nonroot Unix requirement. Its skip is not portable read-failure evidence.
+Existing execution, surface, baseline, policy and relay lifecycle tests retain
+their failure/recovery and definition-change assertions. CLI
+`TestCommonReportIntegration` retains shared status/Stop/pre-push decisions;
+`TestDoctorReadOnly`, `TestDoctorBoundaries`, `TestInputsPreview` and
+`TestInputsPreviewBoundaries` retain selection-only inspection. The bounded native
+Windows workflow runs the new top-level tests alongside its existing checks;
+cross-compilation alone does not establish native runtime coverage.
+
 ## Status and exit codes
 
 `status --json` is schema 2. It retains `mode`, `satisfied`, and `checks`, and adds `unverified: {present, reason}`. Each row includes `check`, `state`, `reason`, `message`, `run_id`, `current_hash`, `provenance`, and optional `record` (schema 2) or `receipt` (legacy). Missing run IDs and provenance are null. `satisfied` describes the selected checks; it does not erase NOT VERIFIED state.
