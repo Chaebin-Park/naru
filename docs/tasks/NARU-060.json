@@ -3,7 +3,7 @@
   "id": "NARU-060",
   "previous": "NARU-059",
   "base": "3704a40372da66362b3d3327da581f967f7bf72b",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Explain declared check inputs without running checks",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "This is a listing preview, not a pass verdict, dependency inference or atomic snapshot. Git-ignored paths omitted by the production lister are not exhaustively inventoried. Content and symlink hashing semantics remain unchanged."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "c8423486ead7d4a2935b04b845fb1523d301db74",
+  "evidence": "b4ac7b92e4961e4677bfff224463664736887cc3a92d0d66609e5ece044bd829"
 }
