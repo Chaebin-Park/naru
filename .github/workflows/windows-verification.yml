@@ -9,7 +9,9 @@ permissions:
 jobs:
   paths:
     runs-on: windows-2025
-    timeout-minutes: 15
+    # W1's five finite batches total 14,810s including command margins; retain
+    # the previous 15m for existing acceptance. ceil(14810/60) + 15 = 262.
+    timeout-minutes: 262
     env:
       GOTOOLCHAIN: local
       GOWORK: 'off'
@@ -114,6 +116,20 @@ jobs:
           # Exercise the observed Windows sharing race and cleanup classifiers repeatedly.
           go test -count=10 -timeout=2m ./internal/runner -run '^(TestWindowsJobControllerAbort|TestWindowsJobSetupFailures)$'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Accept the unwired Windows launcher and counted repetitions
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s scripts -p test_windows_launcher_manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B scripts/windows_launcher_manifest.py run --output-dir "$env:RUNNER_TEMP/windows-launcher-w1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain exact native launcher events and expanded obligations
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-launcher-w1-${{ github.sha }}
+          path: ${{ runner.temp }}/windows-launcher-w1/
+          if-no-files-found: error
       - name: Verify actual installed hook and local remote refs
         shell: bash
         env:

@@ -136,3 +136,21 @@ has no inherited standard I/O. Production integration needs separate review
 of output pipes, handle inheritance, normal completion versus forced cleanup,
 and recovery certainty. This evidence does not establish console Ctrl-C,
 hostile-code isolation, other architectures or automatic product cleanup.
+
+## Unwired production-shaped launcher acceptance
+
+NARU-067 adds a separate, unwired Windows amd64 launcher and preserves the
+feasibility and public-context tests above. Only the shared ABI, native entry
+points and exact membership/accounting primitives move out of the feasibility
+fixture; its protocols remain test-only. The new launcher includes standard I/O
+and does not inherit the feasibility fixture's unconditional no-window flag.
+
+The [W1 contract](windows-launcher.md) and
+[independent manifest](../scripts/windows-launcher-w1-manifest.json) specify nine
+families, 95 mandatory leaves, four ten-run repetition batches and warmed
+32-round churn. The workflow retains raw native events and rejects missing,
+duplicate, inconsistent, skipped or failed cases and nonzero exits. Existing
+Windows product behavior remains conservative until a later atomic activation.
+No native execution result for this new launcher is claimed by this preparatory
+entry. Exact-source native CI and independent review remain required; earlier
+feasibility results and local cross-vet do not satisfy that requirement.

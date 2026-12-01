@@ -4,6 +4,16 @@ This document preserves the NARU-006 baseline from 2026-11-04 and dated addition
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 
+## Unwired native Windows launcher (NARU-067 preparation)
+
+An internal Windows amd64 launcher now implements creation-time Job List
+ownership, explicit standard-handle transport, separate natural-drain and
+cleanup deadlines, and independent completion facts. It remains unwired to
+both checks and extractors. Existing product behavior, public-context capture,
+receipt reasons and recovery policy are unchanged. Its 95-leaf native acceptance
+and counted repetitions require exact-source Windows Go 1.23.12 execution;
+cross-vet is not runtime evidence. See the [launcher contract and manifest](windows-launcher.md).
+
 ## Public context binding (NARU-066)
 
 The development version adds optional per-check/surface `bind`, including pack entries, with strict finite public environment allowlists and process OS/architecture selectors. Unbound definitions, digests, records and diagnostic behavior remain unchanged. Both launchers use the environment captured for their before observation; after/current observations capture fresh context. Bound local evidence uses schema 2 `before-after-public-context-v1`, and expected-policy mismatch blocks before pass. Context denial is durable `not-run` without prerequisite metadata; failures cannot reuse old success.

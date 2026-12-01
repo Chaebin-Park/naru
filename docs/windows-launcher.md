@@ -1,0 +1,145 @@
+# Preparatory native Windows launcher
+
+NARU-067 (W1) adds an **unwired, internal Windows amd64 launcher**. Neither check
+execution nor extractor execution calls it. Receipt handling, cancellation
+classification, locks, public-context capture and advertised platform support
+retain their existing behavior. Activation of both callers belongs to a later
+atomic change. Cross-vet and the earlier Job Object experiment do not constitute
+native acceptance of this launcher.
+
+## Predecessor boundary
+
+The implementation was reconciled against closed NARU-066 implementation
+`0dfce85387c4480f919931ba1ed7bfe0a0abf35c`, tree
+`0779ef468c6f94108bc45124167a0f7aac0d0376`, closed by
+`416472facfef3db996a678d011780245b141d599`. `observation.Context` retains the
+captured `Env`, process OS and architecture. The check and surface observation
+functions receive that capture for the before observation and capture fresh
+context for after/current observations. Declared-name ambiguity is rejected
+before launch normalization. The two existing product callers still use
+`exec.Cmd`; their context acceptance remains in the native workflow.
+
+The new `shellLaunchSpec` takes an explicit environment and finite stdin bytes.
+It never recaptures the child environment. Transport preparation supplies
+Go 1.23's last-value Windows deduplication, special drive entries and an explicit
+empty `SYSTEMROOT` when absent. Its key comparison uses `strings.ToLower`;
+`SYSTEMROOT` presence uses the separate `EqualFold` rule. Shell lookup uses
+controller `PATH`/`PATHEXT` and standard `ErrDot` controls. Executable path and
+`argv[0]` remain separate; the configured script remains one `-c` argument.
+See the pinned [environment implementation](https://github.com/golang/go/blob/go1.23.12/src/os/exec/exec.go)
+and [Windows path/argv implementation](https://github.com/golang/go/blob/go1.23.12/src/syscall/exec_windows.go).
+
+## Ownership and completion
+
+`runWindowsShell` creates one unnamed, noninheritable kill-on-close job. A
+`STARTUPINFOEXW` Job List assigns the shell at creation, with an explicit Handle
+List and suspended initial thread. Membership and cancellation are checked
+before resume. There is no postspawn assignment, breakaway flag, hidden-console
+flag, job-handle duplication, helper executable role or uncontained fallback.
+
+Only the required standard-handle duplicates are inheritable. Windows
+`os.Pipe` originals have inheritance explicitly cleared. Original child ends
+close after duplication; duplicate controller ends close after creation and
+attribute destruction. Combined output has one pipe and copy path; separate
+output has two. The launcher closes finite request stdin to deliver EOF.
+The caller's writers remain caller-owned.
+
+The result keeps creation, native DWORD exit status, native operation errors,
+per-stream progress/errors, cleanup proof, drain decisions and release errors
+separate. A default value, exit code, successful termination request or nil
+aggregate error is not completion evidence. Exit `259` is valid after the
+process handle signals. A high DWORD retains all 32 unsigned bits.
+
+The first successful shell-signaled observation starts a five-second natural
+drain. The exact job must become empty, including descendants and console hosts,
+and transport must complete. If an empty job has not been observed before expiry, latch the internal
+`ProcessIncomplete` fact. Late emptiness can prove disposal but cannot restore
+natural completion. An empty job with unfinished output latches transport
+expiry without asserting surviving processes. Neither fact changes any receipt
+schema or reason in W1.
+
+Forced disposal has its own five-second deadline, fixed before requesting job
+termination and independent of the execution context. Cleanup confirmation
+requires both a signaled shell and successful exact-job accounting with zero
+active members. Failed waits, accounting, termination or ownership checks remain
+uncertain even if later observations succeed. Exit-read failure separately
+retains unknown status while allowing confirmed cleanup. Handle-close errors
+remain visible. Closing the job after the observation budget is a fallback,
+never retrospective proof.
+
+Native monitoring uses synchronous zero-duration waits and accounting queries,
+so no outstanding native wait exists when handles close. It proceeds independently
+of output copying. Copy loops avoid optimized methods that might retain pipe
+references across an application's `Write`. All native cleanup precedes the
+final copying join; every copy worker joins before return. An arbitrary writer
+can still delay total return indefinitely. Neither five-second interval is a
+total API-return bound. The launcher emits no diagnostics through shared writers.
+
+## Native acceptance and finite budgets
+
+The [independent manifest](../scripts/windows-launcher-w1-manifest.json) contains
+nine families and 95 named leaves. The [validator/runner](../scripts/windows_launcher_manifest.py)
+requires exact package-qualified run/pass counts and valid event ordering. It
+rejects missing families/leaves, duplicate or inconsistent sequences, extra
+cases, skips, failures, truncated JSON and nonzero test exits. Each repeated
+family invocation must contain every selected leaf exactly once; aggregate
+counts cannot hide a missing invocation behind a duplicate. Its portable
+negative tests use synthetic validator input, not claimed native evidence.
+
+| Batch | Mandatory leaves | Invocations per leaf | Package timeout |
+| --- | ---: | ---: | ---: |
+| Ordinary | 95 | 1 | 5,180 seconds |
+| Foreground controls | 2 | 10 | 620 seconds |
+| Startup/cancellation/deadline | 5 | 10 | 1,370 seconds |
+| Controller death | 5 | 10 | 2,870 seconds |
+| Setup/rollback | 18 | 10 | 4,620 seconds |
+
+The ordinary batch also requires nine top-level tests; each repeated batch
+requires ten runs/passes of its corresponding top-level test. This totals 395
+mandatory leaf executions and 444 test run/pass pairs. The three nesting and
+host-denial leaves remain mandatory once and are excluded from rollback
+repetition. Churn has a warmup followed by 32 rounds, each including success,
+duplicate-handle rollback, resume rollback and cancellation. All transport must
+join; the warmed handle allowance remains four for runtime console/poll
+bookkeeping, with no allowed growth in copy workers.
+
+Budgets are explicit in the manifest. Each ordinary case has ten seconds of
+startup allowance, five seconds each for natural drain and cleanup, and five
+seconds for joining/assertions. Death cases additionally reserve twenty seconds
+for handshakes and the fixed ten-second protected observation. Churn reserves
+32 × 4 × 20 seconds. Each batch reserves 120 seconds for compilation and the
+runner adds a 30-second command margin. Together the batches allow 14,810
+seconds; the workflow timeout is `ceil(14810 / 60) + 15 = 262` minutes, retaining
+the prior fifteen minutes for existing acceptance. These conservative outer
+ceilings do not change the five-second assertions or protected windows.
+
+The blocked-writer case acknowledges entry into `Write`, cancels, observes
+retained descendants terminate and receives the launcher's native cleanup facts
+before releasing the writer. The later join cannot erase the cancellation or
+transport expiry facts.
+
+Every controller-death case uses this launcher and the real shell. The sole
+owner pauses before every ordinary job termination and job close. The harness
+retains and acknowledges live process witnesses for every exact job member,
+including console hosts, but never a job handle. It checks the known child and
+grandchild identities against that list. At least thirty seconds of fixture
+safety lifetime remain when intentional controller termination begins. One
+fixed ten-second window observes termination before any release or fallback
+disposal. Fixtures neither monitor parent death nor exit on pipe closure; open
+output is retained without later writes. The controller's intentional exit and
+unrelated-process survival are checked independently.
+
+Run the native suite only with the existing approved Go 1.23.12 Windows amd64
+toolchain:
+
+```powershell
+$env:GOTOOLCHAIN = 'local'
+python -B -m unittest discover -s scripts -p test_windows_launcher_manifest.py
+python -B scripts/windows_launcher_manifest.py run --output-dir "$env:TEMP/windows-launcher-w1"
+```
+
+The workflow retains source commit/tree and worktree status, native tool and shell details, expanded
+package-qualified obligations, raw JSON events, batch commands/counts and any
+failure report. Native CI execution and exact-source review are required before
+W1 can close. Actual keyboard Ctrl-C evidence and W2 publication behavior are
+outside this preparatory change.
