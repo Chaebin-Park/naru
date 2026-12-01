@@ -96,3 +96,43 @@ The workflow also runs `TestPrePushLocalRemote` with the explicit
 `NARU_TEST_LOCAL_PUSH=1` opt-in. It installs the actual hook and compares real
 push outcomes with ref existence in a temporary local bare repository; no
 network remote is used. Their native execution evidence is recorded above.
+
+## Test-only creation-time Job List feasibility
+
+On 2026-12-01, [run 46575340270](https://github.com/Chaebin-Park/naru/actions/runs/46575340270)
+passed the ten mandatory named cases, with no skips, at source `02cb89efdd5d254c463beafef5892b83fa2ba513`
+on Windows `10.0.26100.33828`, amd64, Go 1.23.12. The same job repeated
+the controller-abort and setup-failure cases ten times. This is a native
+experiment in `_test.go` files. Product check and extractor execution still
+use the conservative Windows behavior described above.
+
+| Native case | Observed acceptance |
+| --- | --- |
+| ABI | Native structure sizes and offsets matched amd64 definitions |
+| Creation and termination | Exact job membership before resume; ordinary child/grandchild membership; every retained member signaled and job active count reached zero; unrelated process survived |
+| Controller death, suspended and active tree | Acknowledged process handles signaled within ten seconds after controller exit code 99, without cooperative release or harness termination during observation |
+| Pre-ack abort | Controller explicitly terminated its owned job, waited for retained handles and closed resources |
+| Compatible nesting | Exact membership in the controlled outer/inner jobs before and after resume |
+| Incompatible nesting | Two populated disjoint jobs were established; spanning both failed with ERROR_ACCESS_DENIED while the existing seeds survived without cross-membership |
+| Breakaway | Ordinary CREATE_BREAKAWAY_FROM_JOB was denied |
+| Setup failures | Expected native rejection could not hide cleanup failure; failed publication reads stayed pending only until the original deadline |
+| Handle churn | 32 rounds after warmup stayed within a four-handle allowance |
+
+The first run at `9da051e` failed two fixture assumptions: resumed console
+processes produced four job members, and an empty UI-restricted inner job did
+not reject creation. The next run at `0dcd580` identified the two additional
+members as System32 `conhost.exe`, verified the populated-job conflict, and
+exposed a transient Windows sharing violation while reading an abort signal.
+The final fixture retains observation-only handles for all enumerated members,
+rejects unexplained extra images, and waits for every retained handle after
+termination. This is not an atomic process snapshot or executable authenticity
+check. Sharing and lock violations remain pending under bounded handshake
+deadlines; other errors and malformed messages still fail.
+
+[Job List assignment](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
+and [nested-job subset rules](https://learn.microsoft.com/en-us/windows/win32/procthread/nested-jobs)
+explain the native contracts being tested. The direct launcher deliberately
+has no inherited standard I/O. Production integration needs separate review
+of output pipes, handle inheritance, normal completion versus forced cleanup,
+and recovery certainty. This evidence does not establish console Ctrl-C,
+hostile-code isolation, other architectures or automatic product cleanup.
