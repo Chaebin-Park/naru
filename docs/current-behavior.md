@@ -1,6 +1,6 @@
 # Current behavior baseline
 
-Updated for NARU-006 on 2026-11-04. This describes the NARU-006 implementation, not a published release. The original NARU-004 baseline was recorded against `a2cc4c0` plus NARU-001. The historical verification result at the end remains unchanged. Current schema, storage order, limits, and recovery are detailed in [execution records](execution-records.md).
+This document preserves the NARU-006 baseline from 2026-11-04 and dated additions below. The original NARU-004 baseline was recorded against `a2cc4c0` plus NARU-001. The historical verification result at the end remains unchanged. For the v0.3.0 platform and agent scope reviewed on 2026-12-01, use the current [English](../README.md#downloads-and-support) and [Korean](../README.ko.md#다운로드와-지원-범위) support matrices. Current schema, storage order, limits, and recovery are detailed in [execution records](execution-records.md).
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 

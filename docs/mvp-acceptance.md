@@ -1,5 +1,7 @@
 # MVP acceptance evidence
 
+This is the historical 2026-11-06 MVP record. Later native Linux/full minimum-Go, bounded Windows lifecycle and attested v0.3.0 evidence is linked from the current [English](../README.md#downloads-and-support) and [Korean](../README.ko.md#다운로드와-지원-범위) support matrices. Deferred items below describe that historical acceptance boundary.
+
 Updated 2026-11-06. **Required acceptance evidence is collected within the documented support boundaries.** After explicit maintainer approval, actual temporary-local-remote pre-push integration passed. Independent review found no remaining implementation blocker; its tool limitations and platform gaps remain explicit below. Final verification/closure is recorded in the NARU-022 task ledger; the subsequent v0.2.0 publication is recorded in NARU-035 and [release verification](release-preparation.md#published-v020-verification).
 
 ## Acceptance matrix

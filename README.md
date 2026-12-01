@@ -40,7 +40,21 @@ Use the [Claude Code and Codex examples](examples/agent-hooks/README.md) to conf
 
 Download the archive for your operating system and architecture from the release page. Compare its SHA-256 digest with the release's `SHA256SUMS` before extracting it. For an attested release, verify the artifact's workflow, tag and source commit using the release trust policy. [Releases](https://github.com/Chaebin-Park/naru/releases) · [Release trust policy](docs/release-trust.md)
 
-Archives are built for macOS arm64/amd64, Linux arm64/amd64 and Windows amd64. Native tests cover specific workflows. Check the platform evidence before relying on a particular shell, cancellation behavior or pack. The Linux benchmarks apply to the tested workloads and configurations. In the later isolated run, the 10,000-file synthetic workload missed the 2-second warm-cache p95 target. [Platform verification](https://github.com/Chaebin-Park/naru/actions) · [Measurement results](docs/linux-status-measurement.md)
+The following evidence was reviewed on 2026-12-01 for v0.3.0. All check commands require POSIX `sh` and the project's own tools.
+
+| Platform | Verified scope | Remaining limits |
+| --- | --- | --- |
+| macOS arm64 | Native full tests, temporary installation, check/cancellation/recovery fixtures | One host and its local filesystem. [Evidence](docs/reliability-performance.md) |
+| Linux amd64 / Ubuntu 24.04 | Full race suite with Go 1.23.12 and 1.27.4, including execution/recovery fixtures | Recorded CI environment. [Evidence](docs/linux-verification.md) |
+| Windows amd64 / Git Bash | Paths with spaces/Korean text, check, cancellation/timeout, inspected recovery and local pre-push | Descendants can survive cancellation. Full suite and keyboard Ctrl-C remain unverified. [Evidence](docs/windows-verification.md) |
+| Linux arm64 / Rocky Linux 9.8, XFS | Native status measurements | Full installation/check/cancellation/recovery lifecycle remains unverified. [Evidence](docs/linux-status-measurement.md) |
+| macOS amd64 | Cross-built archive | Runtime remains unverified. |
+
+Filesystem coverage is limited to the recorded hosts and fixtures. The Linux ARM64 experiment records XFS. Other filesystem types were not separately qualified, and network filesystems are unverified. Cancellation can require inspected manual recovery on all platforms. [Recovery](docs/execution-records.md#interrupted-owners-and-manual-recovery)
+
+Live hook evidence covers Claude Code 2.1.318 and Codex CLI 0.166.0 on the recorded macOS setup, including stale blocking/recheck and NOT VERIFIED outcomes. Other versions and agent hosts need their own live verification. [Agent evidence](docs/verification.md)
+
+Performance results apply to their recorded workloads. The later 10,000-file Linux experiment included fanotify reader-guard processing and missed the proposed 2-second warm p95 target. A matched ordinary-status comparison is needed to attribute that time. [Measurement results](docs/linux-status-measurement.md)
 
 ## Contribute
 

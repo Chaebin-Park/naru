@@ -1,5 +1,7 @@
 # Reliability, performance and runtime evidence
 
+Current support evidence was reviewed on 2026-12-01 in the [English](../README.md#downloads-and-support) and [Korean](../README.ko.md#다운로드와-지원-범위) guides. Native Linux now passes the full suite on the minimum and current Go toolchains. The dated measurements below retain their original environments and limitations. The later [Linux measurements](linux-status-measurement.md) include reader-guard costs and do not establish ordinary status latency.
+
 Measured on 2026-11-06 during NARU-019. Product sources were unchanged from the NARU-018 completion boundary `00c423b`; task base `783f3dd` adds only the NARU-019 plan. The task adds workload fixtures and measurement tooling, not performance optimizations. Results apply to these configurations, not every repository.
 
 ## Status workload
@@ -53,7 +55,9 @@ docker run --rm --pull never --platform linux/amd64 --network none --read-only \
 
 Linux binary hashes: runner test `6242683bcd693269a0d352ef8991e3f59e9370f95d8309e481d7333782b76018`; CLI test `8e1e21b171c0f7500cb5d881080bb812ac25ea66e4a8344d4517bbb506fb6eec`; CLI `965cbf1e448afad84b1067ca59b4baaf047b0b0d651f425bc7d42479971023f7`.
 
-## Support and remaining limits
+## Historical support snapshot (2026-11-06, Windows updated 2026-11-09)
+
+This table records the evidence available at those dates. Use the current support matrix above for later native Linux and minimum-Go results.
 
 | Environment | Evidence | Limit |
 | --- | --- | --- |

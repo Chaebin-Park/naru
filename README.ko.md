@@ -40,7 +40,21 @@ naru status
 
 릴리즈 페이지에서 운영체제와 아키텍처에 맞는 압축 파일을 내려받습니다. 압축을 풀기 전에 SHA-256 해시를 해당 릴리즈의 `SHA256SUMS`와 비교하세요. 빌드 증명이 있는 릴리즈는 신뢰 정책에 따라 워크플로, 태그, 소스 커밋을 검증합니다. [릴리즈](https://github.com/Chaebin-Park/naru/releases) · [릴리즈 신뢰 정책](docs/release-trust.md)
 
-배포 파일은 macOS arm64/amd64, Linux arm64/amd64, Windows amd64용으로 빌드합니다. 네이티브 테스트는 정해진 실행 시나리오를 다룹니다. 사용할 셸, 취소 동작, 팩의 검증 범위를 확인하세요. Linux 성능 수치는 측정에 사용한 입력과 설정에 한정됩니다. 이후 격리 측정에서 합성 파일 10,000개 워크로드는 warm-cache p95 2초 목표를 충족하지 못했습니다. [플랫폼 검증](https://github.com/Chaebin-Park/naru/actions) · [측정 결과](docs/linux-status-measurement.md)
+다음은 v0.3.0을 기준으로 2026-12-01에 확인한 검증 범위입니다. 모든 검사 명령에는 POSIX `sh`와 해당 프로젝트의 도구가 필요합니다.
+
+| 플랫폼 | 검증한 범위 | 남은 제한 |
+| --- | --- | --- |
+| macOS arm64 | 네이티브 전체 테스트, 임시 설치, 검사·취소·복구 테스트 | 한 호스트와 로컬 파일시스템에 한정됩니다. [근거](docs/reliability-performance.md) |
+| Linux amd64 / Ubuntu 24.04 | Go 1.23.12와 1.27.4에서 실행·복구를 포함한 전체 race 테스트 | 기록된 CI 환경에 한정됩니다. [근거](docs/linux-verification.md) |
+| Windows amd64 / Git Bash | 공백·한글 경로, 검사, 취소·시간 초과, 상태 확인 후 복구, 로컬 pre-push | 취소 후 하위 프로세스가 남을 수 있습니다. 전체 테스트와 키보드 Ctrl-C는 미검증입니다. [근거](docs/windows-verification.md) |
+| Linux arm64 / Rocky Linux 9.8, XFS | 네이티브 status 측정 | 설치·검사·취소·복구의 전체 수명주기는 미검증입니다. [근거](docs/linux-status-measurement.md) |
+| macOS amd64 | 교차 빌드한 배포 파일 | 실제 실행은 미검증입니다. |
+
+파일시스템 검증은 기록된 호스트와 테스트 환경에 한정됩니다. Linux ARM64 실험에는 XFS가 기록되어 있습니다. 다른 파일시스템 종류는 별도로 검증하지 않았으며 네트워크 파일시스템도 미검증입니다. 모든 플랫폼에서 취소 후 상태와 프로세스를 확인하는 수동 복구가 필요할 수 있습니다. [복구 절차](docs/execution-records.md#interrupted-owners-and-manual-recovery)
+
+실제 훅 검증은 기록된 macOS 환경의 Claude Code 2.1.318과 Codex CLI 0.166.0을 대상으로 오래된 기록 차단·재검사와 NOT VERIFIED 경로를 확인했습니다. 다른 버전과 에이전트 호스트는 별도의 실제 세션 검증이 필요합니다. [에이전트 검증](docs/verification.md)
+
+성능 수치는 기록된 워크로드에 한정됩니다. 이후 Linux 파일 10,000개 실험에는 fanotify 감시 처리 시간이 포함되었고 제안된 warm p95 2초 목표를 충족하지 못했습니다. 지연 원인을 구분하려면 같은 조건의 일반 status 측정과 비교해야 합니다. [측정 결과](docs/linux-status-measurement.md)
 
 ## 기여
 

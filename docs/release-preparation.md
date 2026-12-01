@@ -1,9 +1,9 @@
 # Installation and release preparation
 
-The published [v0.2.0 release](https://github.com/Chaebin-Park/naru/releases/tag/v0.2.0) provides five platform archives and SHA256SUMS. Its source is `87b6f10747cbd3804bcd89ae8f83c6b8b5474783`. Install that version with `go install github.com/Chaebin-Park/naru/cmd/naru@v0.2.0`, or download the archive for your platform and verify its checksum before extraction. Binaries are unsigned; runtime support limits are listed below.
+The published [v0.3.0 release](https://github.com/Chaebin-Park/naru/releases/tag/v0.3.0) provides five platform archives and SHA256SUMS from source `54c654b3166491d2fd95b61ea6964d58bf9aa7f5`. Install it with `go install github.com/Chaebin-Park/naru/cmd/naru@v0.3.0`, or download and verify the archive for your platform. [Release run 45143456328](https://github.com/Chaebin-Park/naru/actions/runs/45143456328) built and verified GitHub/Sigstore provenance for all six assets on 2026-11-23. Follow the [release artifact trust policy](release-trust.md) to bind each artifact to the expected workflow, tag and source. This attestation does not provide OS code signing or notarization. Runtime limits are listed below.
 
 The candidate preparation procedure below is for subsequent builds. It creates no tag or release; publication is a separate approved step.
-Future signed publication follows the [release artifact trust policy](release-trust.md).
+The historical v0.2.0 verification record remains at the end of this document.
 
 ## Candidate preparation
 
@@ -58,6 +58,8 @@ Copy the host candidate into a temporary `bin/naru`, add that directory to a com
 This uses a temporary installation only. No shell profile, global binary directory or real repository hook is changed. Actual `git push` integration is a separate opt-in test.
 
 ## Platform and shell contract
+
+Reviewed on 2026-12-01. The bilingual user-facing matrix is in the [English](../README.md#downloads-and-support) and [Korean](../README.ko.md#다운로드와-지원-범위) guides. Filesystem coverage is limited to recorded local fixtures. XFS is recorded for the isolated Linux ARM64 experiment. Other filesystem types and network filesystems have not been separately qualified.
 
 | Target | Current evidence | Support boundary |
 | --- | --- | --- |
