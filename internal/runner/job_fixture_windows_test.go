@@ -31,6 +31,8 @@ const (
 	jobListAttribute     = 0x0002000d
 	jobQueryProcess      = 0x1000 // PROCESS_QUERY_LIMITED_INFORMATION
 	jobObserve           = 10 * time.Second
+	jobInvalidHandle     = syscall.Errno(6)  // ERROR_INVALID_HANDLE
+	jobInvalidParameter  = syscall.Errno(87) // ERROR_INVALID_PARAMETER
 )
 
 var (
@@ -46,6 +48,7 @@ var (
 	jobResumeThread = jobKernel.NewProc("ResumeThread")
 	jobHandleInfo   = jobKernel.NewProc("GetHandleInformation")
 	jobHandleCount  = jobKernel.NewProc("GetProcessHandleCount")
+	jobProcessImage = jobKernel.NewProc("QueryFullProcessImageNameW")
 	errJobInjected  = errors.New("injected fixture setup failure")
 )
 
@@ -67,6 +70,11 @@ type jobLimits struct {
 type jobAccounting struct {
 	User, Kernel, PeriodUser, PeriodKernel int64
 	Faults, Total, Active, Terminated      uint32
+}
+
+type jobProcessList struct {
+	Assigned, Listed uint32
+	IDs              [64]uintptr
 }
 
 type jobStartup struct {
@@ -91,6 +99,42 @@ type jobIdentity struct {
 
 type jobAnnouncement struct {
 	Processes []jobIdentity
+}
+
+// Negative acceptance distinguishes a native rejection from cleanup failure.
+// The original cause remains inspectable, but it never hides Cleanup.
+type jobLaunchFailure struct {
+	Stage   string
+	Cause   error
+	Cleanup error
+}
+
+func (e *jobLaunchFailure) Error() string {
+	return fmt.Sprintf("%s: %v; cleanup: %v", e.Stage, e.Cause, e.Cleanup)
+}
+
+func (e *jobLaunchFailure) Unwrap() error { return e.Cause }
+
+func jobExpectedFailure(stage string, err error) bool {
+	if err == nil {
+		return false
+	}
+	var native *jobLaunchFailure
+	if errors.As(err, &native) && native.Cleanup != nil {
+		return false
+	}
+	switch stage {
+	case "invalid-job":
+		return native != nil && native.Stage == "CreateProcessW" &&
+			(errors.Is(native.Cause, jobInvalidHandle) || errors.Is(native.Cause, jobInvalidParameter))
+	case "invalid-attribute":
+		return native != nil && native.Stage == "UpdateProcThreadAttribute JOB_LIST" &&
+			(errors.Is(native.Cause, syscall.Errno(24)) || errors.Is(native.Cause, jobInvalidParameter)) // ERROR_BAD_LENGTH
+	case "missing-image":
+		return native != nil && native.Stage == "CreateProcessW" && errors.Is(native.Cause, syscall.ERROR_FILE_NOT_FOUND)
+	default:
+		return errors.Is(err, errJobInjected)
+	}
 }
 
 func jobFault(stage, failAt string) error {
@@ -211,7 +255,7 @@ func jobLaunch(jobs []syscall.Handle, spec jobSpec, flags uint32, failAt string)
 		// #nosec G103 -- Job handles are values, not inherited handles; storage remains live.
 		r, _, e = jobUpdateAttrs.Call(uintptr(unsafe.Pointer(si.Attributes)), 0, jobListAttribute, uintptr(unsafe.Pointer(&jobs[0])), jobBytes, 0, 0)
 		if r == 0 {
-			return pi, fmt.Errorf("UpdateProcThreadAttribute JOB_LIST: %w", e)
+			return pi, &jobLaunchFailure{Stage: "UpdateProcThreadAttribute JOB_LIST", Cause: e}
 		}
 		if err = jobFault("attributes-updated", failAt); err != nil {
 			return pi, err
@@ -225,13 +269,18 @@ func jobLaunch(jobs []syscall.Handle, spec jobSpec, flags uint32, failAt string)
 	runtime.KeepAlive(&si)
 	if err == nil {
 		err = jobFault("process-created", failAt)
+		if failAt == "cleanup-failed" {
+			err = errJobInjected
+		}
 	}
 	if err != nil {
-		if cleanupErr := jobDisposeProcess(pi); cleanupErr != nil {
-			return syscall.ProcessInformation{}, fmt.Errorf("CreateProcessW failed (%v); cleanup: %w", err, cleanupErr)
+		cleanupErr := jobDisposeProcess(pi)
+		if failAt == "cleanup-failed" {
+			// Actually dispose the handles, then inject the error signal. The
+			// regression must fail classification without leaking native state.
+			cleanupErr = errors.Join(cleanupErr, errors.New("injected cleanup failure"))
 		}
-		err = fmt.Errorf("CreateProcessW: %w", err)
-		return syscall.ProcessInformation{}, err
+		return syscall.ProcessInformation{}, &jobLaunchFailure{Stage: "CreateProcessW", Cause: err, Cleanup: cleanupErr}
 	}
 	return pi, nil
 }
@@ -265,6 +314,33 @@ func jobActive(job syscall.Handle) (uint32, error) {
 		return 0, fmt.Errorf("QueryInformationJobObject accounting: %w", e)
 	}
 	return accounting.Active, nil
+}
+
+func jobMemberPIDs(job syscall.Handle) ([]uintptr, error) {
+	var members jobProcessList
+	// #nosec G103 -- Bounded, ABI-checked PID-list buffer for an owned fixture job.
+	r, _, e := jobQueryInfo.Call(uintptr(job), 3, uintptr(unsafe.Pointer(&members)), unsafe.Sizeof(members), 0)
+	if r == 0 {
+		return nil, fmt.Errorf("QueryInformationJobObject process IDs: %w", e)
+	}
+	if members.Assigned != members.Listed || members.Listed > uint32(len(members.IDs)) {
+		return nil, errors.New("incomplete fixture job process list")
+	}
+	return members.IDs[:members.Listed], nil
+}
+
+func jobImage(process syscall.Handle) (string, error) {
+	var name [32768]uint16
+	size := uint32(len(name))
+	// #nosec G103 -- Bounded UTF-16 output and DWORD length for a retained process handle.
+	r, _, e := jobProcessImage.Call(uintptr(process), 0, uintptr(unsafe.Pointer(&name[0])), uintptr(unsafe.Pointer(&size)))
+	if r == 0 {
+		return "", fmt.Errorf("QueryFullProcessImageNameW: %w", e)
+	}
+	if size == 0 || size > uint32(len(name)) {
+		return "", errors.New("invalid fixture process image length")
+	}
+	return syscall.UTF16ToString(name[:size]), nil
 }
 
 func jobWaitEmpty(job syscall.Handle) error {
@@ -569,7 +645,8 @@ func jobIsolatedCase(spec jobSpec) (err error) {
 		if launchErr == nil {
 			return errors.Join(errors.New("CREATE_BREAKAWAY_FROM_JOB unexpectedly succeeded"), jobDisposeProcess(pi))
 		}
-		if !errors.Is(launchErr, syscall.ERROR_ACCESS_DENIED) {
+		var failure *jobLaunchFailure
+		if !errors.As(launchErr, &failure) || failure.Stage != "CreateProcessW" || failure.Cleanup != nil || !errors.Is(failure.Cause, syscall.ERROR_ACCESS_DENIED) {
 			return fmt.Errorf("breakaway did not return ERROR_ACCESS_DENIED: %w", launchErr)
 		}
 		return nil
@@ -585,34 +662,48 @@ func jobIsolatedCase(spec jobSpec) (err error) {
 	}
 	defer func() { err = errors.Join(err, jobStop(inner), syscall.CloseHandle(inner)) }()
 	if spec.role == "incompatible" {
-		// Nested jobs cannot have UI restrictions. Set and query the actual
-		// native restriction BEFORE expecting the ordered JOB_LIST to fail.
-		const uiHandles = 1 // JOB_OBJECT_UILIMIT_HANDLES
-		restrictions := uint32(uiHandles)
-		// #nosec G103 -- Win32 DWORD for a test-owned job; no desktop interaction.
-		r, _, e := jobSetInfo.Call(uintptr(inner), 4, uintptr(unsafe.Pointer(&restrictions)), unsafe.Sizeof(restrictions))
-		if r == 0 {
-			return fmt.Errorf("set incompatible UI restriction: %w", e)
+		// Two populated, disjoint jobs cannot be turned into an ordered
+		// parent/child chain: the inner job already contains a process that
+		// is not in the proposed outer job. Establish this actual topology
+		// rather than assuming UI limits forbid creation-time JOB_LIST.
+		first, launchErr := jobLaunch([]syscall.Handle{outer}, childSpec, jobCreateSuspended, "")
+		if launchErr != nil {
+			return launchErr
 		}
-		restrictions = 0
-		// #nosec G103 -- Correctly sized Win32 output buffer, checked below.
-		r, _, e = jobQueryInfo.Call(uintptr(inner), 4, uintptr(unsafe.Pointer(&restrictions)), unsafe.Sizeof(restrictions), 0)
-		if r == 0 || restrictions != uiHandles {
-			return fmt.Errorf("incompatible restriction not established: result=%d restrictions=%d error=%v", r, restrictions, e)
+		defer func() { err = errors.Join(err, jobDisposeProcess(first)) }()
+		second, launchErr := jobLaunch([]syscall.Handle{inner}, childSpec, jobCreateSuspended, "")
+		if launchErr != nil {
+			return launchErr
 		}
+		defer func() { err = errors.Join(err, jobDisposeProcess(second)) }()
+		if err := errors.Join(jobMember(first.Process, outer, true), jobMember(first.Process, inner, false),
+			jobMember(second.Process, inner, true), jobMember(second.Process, outer, false)); err != nil {
+			return err
+		}
+		for _, h := range []syscall.Handle{outer, inner} {
+			active, queryErr := jobActive(h)
+			if queryErr != nil || active != 1 {
+				return fmt.Errorf("disjoint suspended topology not established: active=%d error=%v", active, queryErr)
+			}
+		}
+		pi, rejection := jobLaunch([]syscall.Handle{outer, inner}, childSpec, jobCreateSuspended, "")
+		if rejection == nil {
+			return errors.Join(errors.New("creation across incompatible populated jobs unexpectedly succeeded"), jobDisposeProcess(pi))
+		}
+		var failure *jobLaunchFailure
+		if !errors.As(rejection, &failure) || failure.Stage != "CreateProcessW" || failure.Cleanup != nil || !errors.Is(failure.Cause, syscall.ERROR_ACCESS_DENIED) {
+			return fmt.Errorf("incompatible topology did not cleanly reject with ERROR_ACCESS_DENIED: %w", rejection)
+		}
+		// Failed creation must not terminate or move either existing owner.
+		if err := errors.Join(jobAlive(first.Process), jobAlive(second.Process),
+			jobMember(first.Process, inner, false), jobMember(second.Process, outer, false)); err != nil {
+			return err
+		}
+		return nil
 	}
 	pi, launchErr := jobLaunch([]syscall.Handle{outer, inner}, childSpec, jobCreateSuspended, "")
 	if launchErr == nil {
 		defer func() { err = errors.Join(err, jobDisposeProcess(pi)) }()
-	}
-	if spec.role == "incompatible" {
-		if launchErr == nil {
-			return errors.New("creation in UI-restricted nested job unexpectedly succeeded")
-		}
-		if !errors.Is(launchErr, syscall.ERROR_ACCESS_DENIED) {
-			return fmt.Errorf("incompatible nesting did not return ERROR_ACCESS_DENIED: %w", launchErr)
-		}
-		return errors.Join(jobWaitEmpty(outer), jobWaitEmpty(inner))
 	}
 	if launchErr != nil {
 		return launchErr
@@ -650,7 +741,7 @@ func jobCountHandles() (uint32, error) {
 func jobChurn(spec jobSpec) error {
 	round := func(stage string) (err error) {
 		job, err := jobNew(stage)
-		if errors.Is(err, errJobInjected) {
+		if jobExpectedFailure(stage, err) {
 			return nil
 		}
 		if err != nil {
@@ -661,7 +752,7 @@ func jobChurn(spec jobSpec) error {
 		if launchErr == nil {
 			defer func() { err = errors.Join(err, jobDisposeProcess(pi)) }()
 		}
-		if stage != "" && !errors.Is(launchErr, errJobInjected) {
+		if stage != "" && !jobExpectedFailure(stage, launchErr) {
 			return fmt.Errorf("missing injected failure at %s: %v", stage, launchErr)
 		}
 		if stage == "" && launchErr != nil {

@@ -87,3 +87,6 @@ New test-only Job List bindings similarly document each native buffer's ABI
 and lifetime. The native fixture asserts amd64 structure sizes and offsets;
 cross-compilation alone does not prove those calls work on Windows. A separate
 Windows-targeted scan and native CI supplement the normal host scan.
+The process-list observer's uintptr-to-DWORD conversion (`DEV-5e7e44081ac4`,
+G115) is guarded by an explicit `1 < pid <= 2^32-1` check; its local annotation
+records that range proof. These observation handles have no termination right.

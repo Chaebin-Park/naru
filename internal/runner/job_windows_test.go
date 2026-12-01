@@ -4,7 +4,9 @@ package runner
 
 import (
 	"errors"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -35,6 +37,8 @@ func TestWindowsJobABI(t *testing.T) {
 		{"memory limit", unsafe.Offsetof(jobLimits{}.ProcessMemory), 112},
 		{"accounting", unsafe.Sizeof(jobAccounting{}), 48},
 		{"active processes", unsafe.Offsetof(jobAccounting{}.Active), 40},
+		{"process ID list", unsafe.Offsetof(jobProcessList{}.IDs), 8},
+		{"bounded process ID buffer", unsafe.Sizeof(jobProcessList{}), 520},
 	} {
 		if check.got != check.want {
 			t.Errorf("%s ABI: got=%d want=%d", check.name, check.got, check.want)
@@ -130,13 +134,47 @@ func TestWindowsJobCreationAndTermination(t *testing.T) {
 	jobRequire(t, jobMember(grandchild, job, true))
 	active, err = jobActive(job)
 	jobRequire(t, err)
-	if active != 2 {
-		t.Fatalf("live tree active processes: got=%d want=2", active)
+	if active < 2 {
+		t.Fatalf("live tree has fewer than its two known members: got=%d", active)
+	}
+	// Windows can add console-host processes even with CREATE_NO_WINDOW.
+	// Identify and retain every listed member; never accept unexplained extras.
+	pids, err := jobMemberPIDs(job)
+	jobRequire(t, err)
+	known := map[uintptr]bool{uintptr(child.ProcessId): false, uintptr(id.PID): false}
+	var members []syscall.Handle
+	for _, pid := range pids {
+		if pid <= 1 || pid > 1<<32-1 {
+			t.Fatalf("invalid native member PID: %d", pid)
+		}
+		// Observation-only handles: a PID-list race can never grant termination
+		// rights over an unrelated process. Exact membership is checked again.
+		h, err := syscall.OpenProcess(syscall.SYNCHRONIZE|jobQueryProcess, false, uint32(pid)) // #nosec G115 -- The preceding explicit bounds require 1 < pid <= 2^32-1 before DWORD conversion.
+		jobRequire(t, err)
+		t.Cleanup(func() { jobRequire(t, syscall.CloseHandle(h)) })
+		jobRequire(t, jobMember(h, job, true))
+		name, err := jobImage(h)
+		jobRequire(t, err)
+		if _, ok := known[pid]; ok {
+			known[pid] = true
+		} else if !strings.EqualFold(filepath.Base(name), "conhost.exe") {
+			t.Fatalf("unexpected extra job member: pid=%d image=%s", pid, name)
+		}
+		t.Logf("retained job member: pid=%d image=%s", pid, name)
+		members = append(members, h)
+	}
+	for pid, found := range known {
+		if !found {
+			t.Fatalf("known fixture PID %d absent from native job list", pid)
+		}
 	}
 	jobRequire(t, jobStop(job))
 	deadline := time.Now().Add(jobObserve)
 	jobRequire(t, jobWait(child.Process, deadline))
 	jobRequire(t, jobWait(grandchild, deadline))
+	for _, h := range members {
+		jobRequire(t, jobWait(h, deadline))
+	}
 	jobRequire(t, jobAlive(unrelated))
 	t.Log("TerminateJobObject: child and grandchild signaled; ActiveProcesses=0; unrelated fixture alive")
 }
@@ -271,7 +309,7 @@ func TestWindowsJobNested(t *testing.T) {
 
 func TestWindowsJobIncompatibleNested(t *testing.T) {
 	jobTestIsolated(t, "incompatible", nil)
-	t.Log("queried native UI restriction: incompatible nested creation rejected with ERROR_ACCESS_DENIED")
+	t.Log("established populated disjoint jobs: incompatible nested creation rejected with ERROR_ACCESS_DENIED")
 }
 
 func TestWindowsJobBreakawayDenied(t *testing.T) {
@@ -293,7 +331,7 @@ func TestWindowsJobSetupFailures(t *testing.T) {
 				})
 			}
 			if stage == "job-created" || stage == "job-configured" {
-				if job != 0 || !errors.Is(err, errJobInjected) {
+				if job != 0 || !jobExpectedFailure(stage, err) {
 					t.Fatalf("job setup did not fail closed: handle=%d err=%v", job, err)
 				}
 				return
@@ -311,15 +349,47 @@ func TestWindowsJobSetupFailures(t *testing.T) {
 					t.Error(err)
 				}
 			}
-			if stage == "missing-image" && !errors.Is(launchErr, syscall.ERROR_FILE_NOT_FOUND) {
-				t.Errorf("expected missing executable error: %v", launchErr)
-			}
-			if stage != "missing-image" && stage != "invalid-job" && stage != "invalid-attribute" && !errors.Is(launchErr, errJobInjected) {
-				t.Errorf("expected injected failure: %v", launchErr)
+			if !jobExpectedFailure(stage, launchErr) {
+				t.Errorf("expected rejection at %s without cleanup error: %v", stage, launchErr)
 			}
 			jobRequire(t, jobWaitEmpty(job))
 		})
 	}
+	t.Run("cleanup-error-rejected", func(t *testing.T) {
+		job := jobTestJob(t)
+		pi, err := jobLaunch([]syscall.Handle{job}, jobTestSpec(t, "grandchild"), jobCreateSuspended, "cleanup-failed")
+		if pi.Process != 0 || pi.Thread != 0 {
+			jobRequire(t, jobDisposeProcess(pi))
+			t.Fatal("cleanup injection returned live handles")
+		}
+		var failure *jobLaunchFailure
+		if !errors.As(err, &failure) || failure.Cleanup == nil || !errors.Is(err, errJobInjected) || jobExpectedFailure("process-created", err) {
+			t.Fatalf("cleanup failure did not override the expected creation rejection: %v", err)
+		}
+		for _, stage := range []string{"invalid-job", "invalid-attribute", "missing-image"} {
+			if jobExpectedFailure(stage, err) {
+				t.Errorf("%s accepted a cleanup failure", stage)
+			}
+		}
+		for _, tc := range []struct {
+			stage, native string
+			cause         error
+		}{
+			{"invalid-job", "CreateProcessW", jobInvalidHandle},
+			{"invalid-attribute", "UpdateProcThreadAttribute JOB_LIST", jobInvalidParameter},
+			{"missing-image", "CreateProcessW", syscall.ERROR_FILE_NOT_FOUND},
+		} {
+			rejection := &jobLaunchFailure{Stage: tc.native, Cause: tc.cause}
+			if !jobExpectedFailure(tc.stage, rejection) {
+				t.Errorf("%s did not accept its expected native rejection", tc.stage)
+			}
+			rejection.Cleanup = errors.New("cleanup failed after rejection")
+			if jobExpectedFailure(tc.stage, rejection) {
+				t.Errorf("%s let an expected native cause hide cleanup failure", tc.stage)
+			}
+		}
+		jobRequire(t, jobWaitEmpty(job))
+	})
 }
 
 func TestWindowsJobHandleChurn(t *testing.T) {
