@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"os"
@@ -68,6 +69,19 @@ func TestDoctorReadOnly(t *testing.T) {
 	flag := readDoctorReport(t, run(t, root, "", "doctor", "--mode", "code", "--json"))
 	if stored.Mode != "docs" || stored.ModeSource != "stored" || flag.Mode != "code" || flag.ModeSource != "flag" {
 		t.Fatalf("mode precedence: %+v %+v", stored, flag)
+	}
+	t.Setenv("NARU_MODE", "code")
+	for _, args := range [][]string{{"doctor", "--json"}, {"doctor", "--json", "--mode", "docs"}} {
+		var out, errors bytes.Buffer
+		code := Run(args, Env{Dir: root, Stdout: &out, Stderr: &errors})
+		r := readDoctorReport(t, result{code, out.String(), errors.String()})
+		wantMode, wantSource := "code", "env"
+		if len(args) > 2 {
+			wantMode, wantSource = "docs", "flag"
+		}
+		if code != 0 || r.Mode != wantMode || r.ModeSource != wantSource {
+			t.Fatalf("environment mode precedence: %+v", r)
+		}
 	}
 }
 
