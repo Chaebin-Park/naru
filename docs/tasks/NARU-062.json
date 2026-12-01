@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-062",
+  "previous": "NARU-061",
+  "base": "5609942394c533349a77f814239b6b9456e6899f",
+  "status": "active",
+  "plan": {
+    "title": "Bind effective timeout to verification definitions",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Changing a check's effective timeout invalidates prior passing input-bound evidence across status, Stop and pre-push; equivalent duration spellings preserve the fingerprint. A regression first fails without timeout binding, and rerunning the check restores a pass. A synthetic pre-change schema-2 receipt is still readable but is stale under the new fingerprint.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTimeoutDefinitionInvalidatesLocalReceipt"
+      },
+      {
+        "id": "AC-2",
+        "description": "Canonical check and surface fingerprints include the normalized effective timeout, including the default. Pre-change fingerprints differ and cannot silently match new evidence. Validation rejects durations below 1ms because execution records require a positive timeout_ms; equivalent and distinct fractional-millisecond durations above that minimum remain correctly fingerprinted.",
+        "test": "github.com/Chaebin-Park/naru/internal/config/TestTimeoutFingerprint"
+      }
+    ],
+    "limitations": [
+      "This is the timeout portion of definition binding. Tool version, environment values, symlink target contents and immutable source execution remain separate work. The fingerprint change requires refreshing prior check/relay/surface evidence; no state is rewritten or migrated into a pass."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
