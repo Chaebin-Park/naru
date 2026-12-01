@@ -3,7 +3,7 @@
   "id": "NARU-057",
   "previous": "NARU-056",
   "base": "f3516e36523f703d83eea2cd75fcd854c1c06e37",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Wake the guarded Linux collector when permission events are ready",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "No product hashing or gate semantics change. The collector includes observer overhead and does not establish ordinary status performance."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "302ebcec59649962724439ec6dfb79e35c3228ec",
+  "evidence": "b1063611f2a4d16ff615e486db629e24dc295b80ff64e24610f12fa00a2e91bb"
 }
