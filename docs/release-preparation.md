@@ -95,6 +95,7 @@ fixture paths, not a published archive installer or global PATH installation.
 Back up configuration and any reviewed baseline before upgrading. Read [execution records](execution-records.md), [common reports](common-report.md), [relay](relay.md) and [baseline approval](baselines.md). Do not hand-edit evidence to obtain a pass.
 
 - Rerun checks after changing the binary or check definitions. Legacy execution records may remain readable without being sufficient current evidence; interrupted owners require the documented recovery procedure.
+- The post-v0.3.0 definition format includes normalized effective timeouts. Pre-change check, relay and surface evidence no longer matches, including with an unchanged default timeout. Refresh it through the normal workflows; no receipt rewrite is a migration. Durations below 1ms are rejected during config validation.
 - Baseline snapshots without approval metadata do not establish an approved unchanged contract. Rebuild, inspect the diff and use interactive `baseline approve` where appropriate.
 - Existing modes keep their check requirements. Add `mode_surfaces` or `mode_policy` explicitly only when those requirements are intended; missing/stale/busy evidence blocks selected modes.
 - Check-only status JSON remains schema 2. Extended reports use schema 3. Consumers must inspect the schema and handle additional requirement rows; `--markdown` and `--json` are mutually exclusive.

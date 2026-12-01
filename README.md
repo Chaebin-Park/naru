@@ -21,6 +21,8 @@ In the development version, run `naru inputs test` to preview the files selected
 
 Use `naru doctor --json` (development version) to inspect local prerequisites for the current mode, or add `--mode code`. It checks declared tools/OS, the shell, workdirs and input counts without executing checks, version probes or repairs. `ready: true` means these prerequisites are present; it does not mean checks passed or agent hooks loaded. Optional hook files receive JSON syntax checks only. Exit codes: 0 ready, 1 missing prerequisite, 64 usage/config/mode error, 70 inspection/output failure.
 
+The development version binds the effective check timeout to its evidence. Equivalent durations such as `30s` and `30000ms` match; different durations invalidate prior results. Timeouts must be at least `1ms`. After upgrading from v0.3.0, rerun checks and refresh relay/surface evidence through their normal workflows, even when using the default timeout. Do not edit saved evidence to restore a pass.
+
 ## Read the result and enforce it
 
 | Result | Action |

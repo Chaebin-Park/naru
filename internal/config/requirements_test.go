@@ -17,14 +17,15 @@ func TestRequirementsValidationAndFingerprint(t *testing.T) {
 		t.Fatal(err)
 	}
 	ch := cfg.Checks["test"]
-	old, _ := json.Marshal(struct {
+	definition, _ := json.Marshal(struct {
 		Run     string   `json:"run"`
 		Workdir string   `json:"workdir"`
+		Timeout string   `json:"timeout"`
 		Inputs  []string `json:"inputs"`
 		Exclude []string `json:"exclude"`
-	}{ch.Run, ch.Workdir, ch.Inputs, cfg.Exclude})
-	if cfg.Fingerprint("test") != string(old) {
-		t.Fatal("omitted requirements changed existing fingerprints")
+	}{ch.Run, ch.Workdir, ch.TimeoutDuration().String(), ch.Inputs, cfg.Exclude})
+	if cfg.Fingerprint("test") != string(definition) {
+		t.Fatal("omitted requirements changed the canonical definition")
 	}
 	with, err := Parse([]byte(valid + "    requires: {tools: [go, git], os: [darwin, linux]}\n"))
 	if err != nil {

@@ -72,7 +72,9 @@ Evidence label: `--evidence` > `NARU_EVIDENCE` > `ci` when `CI` is nonempty > `l
 
 ## Inputs and evaluation
 
-The input digest covers selected root-relative paths, file contents, executable bits, symlink target strings (not dereferenced target contents), and a definition fingerprint containing `run`, `workdir`, `inputs`, and `exclude`. It does **not** include timeout, toolchain versions, environment variables, or Git HEAD. Legacy receipts may retain HEAD as diagnostic metadata; schema 2 does not use it. Files outside the declared inputs do not invalidate a receipt.
+The input digest covers selected root-relative paths, file contents, executable bits, symlink target strings (not dereferenced target contents), and a definition fingerprint containing `run`, `workdir`, normalized effective timeout, `inputs`, and `exclude`, plus declared requirements and selected pack content when present. It does **not** include toolchain versions, environment values, or Git HEAD. Legacy receipts may retain HEAD as diagnostic metadata; schema 2 does not use it. Files outside the declared inputs do not invalidate a receipt.
+
+Since NARU-062, equivalent timeout spellings such as `30s`/`30000ms` and omitted/default `10m` have equal fingerprints; different effective durations differ, including fractional milliseconds. Configured timeouts must be at least 1ms to satisfy the execution record's positive `timeout_ms` contract. This applies to checks and surface extractors. Earlier timeout-free definitions no longer match, including when the default is unchanged. Existing records stay readable but cannot supply current evidence: rerun checks and refresh relay/candidate evidence through the normal workflows. Receipt schemas are unchanged and no stored evidence is rewritten.
 
 Git listing includes tracked and non-ignored untracked files and expands nested repositories/submodules. Plain directories and roots ignored by an enclosing repository use a filesystem walk. `.naru/**` and Git metadata are always excluded. Other Git listing failures are errors, not silent changes to listing semantics.
 
@@ -122,7 +124,7 @@ On 2026-11-04, Go 1.27.3 on macOS arm64 passed the four added test functions (in
 
 ## NARU-006 environment requirements
 
-Optional `requires.tools` (PATH executable names) and `requires.os` (`darwin`, `linux`, `windows`) are checked before input hashing or command execution. Every check implicitly requires `sh`. Unavailable checks persist `not-run` with a reason and no command exit code. They cannot satisfy the gates; restoring the environment requires an explicit rerun. Existing Stop overrides remain NOT VERIFIED. Declared requirements enter the definition fingerprint; omitted requirements preserve its prior form. Tool versions, service health, installation, and remote execution are outside this task. See [execution records](execution-records.md#unavailable-prerequisites) for storage and compatibility details.
+Optional `requires.tools` (PATH executable names) and `requires.os` (`darwin`, `linux`, `windows`) are checked before input hashing or command execution. Every check implicitly requires `sh`. Unavailable checks persist `not-run` with a reason and no command exit code. They cannot satisfy the gates; restoring the environment requires an explicit rerun. Existing Stop overrides remain NOT VERIFIED. Declared requirements enter the definition fingerprint; omitted requirements add no requirements field. NARU-062 subsequently changed all definitions to include the effective timeout. Tool versions, service health, installation, and remote execution are outside this task. See [execution records](execution-records.md#unavailable-prerequisites) for storage and compatibility details.
 
 ## NARU-007 surface foundation
 

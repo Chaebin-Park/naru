@@ -190,8 +190,8 @@ func (c *Config) Validate() error {
 			errs = append(errs, fmt.Errorf("check %q: inputs are required (receipts are bound to them)", name))
 		}
 		if ch.Timeout != "" {
-			if d, err := time.ParseDuration(ch.Timeout); err != nil || d <= 0 {
-				errs = append(errs, fmt.Errorf("check %q: invalid timeout %q (use a positive duration such as 10m)", name, ch.Timeout))
+			if d, err := time.ParseDuration(ch.Timeout); err != nil || d < time.Millisecond {
+				errs = append(errs, fmt.Errorf("check %q: invalid timeout %q (use a positive duration of at least 1ms such as 10m)", name, ch.Timeout))
 			}
 		}
 		if ch.Workdir != "" {
@@ -275,9 +275,9 @@ func validatePattern(p string) error {
 	return nil
 }
 
-// Fingerprint is the canonical encoding of everything that affects how a check
-// runs and what it reads. It salts the inputs hash, so editing the command,
-// workdir, inputs or global excludes invalidates existing receipts.
+// Fingerprint is the canonical encoding of a declared check definition. It salts
+// the inputs hash, so editing the command, effective timeout, workdir, inputs,
+// requirements or global excludes invalidates existing receipts.
 func (c *Config) Fingerprint(name string) string {
 	return c.fingerprint(c.Checks[name])
 }
@@ -297,9 +297,10 @@ func (c *Config) fingerprint(ch Check) string {
 		Requires *Requirements `json:"requires,omitempty"`
 		Run      string        `json:"run"`
 		Workdir  string        `json:"workdir"`
+		Timeout  string        `json:"timeout"`
 		Inputs   []string      `json:"inputs"`
 		Exclude  []string      `json:"exclude"`
-	}{ch.packDigest, requires, ch.Run, ch.Workdir, ch.Inputs, c.Exclude})
+	}{ch.packDigest, requires, ch.Run, ch.Workdir, ch.TimeoutDuration().String(), ch.Inputs, c.Exclude})
 	return string(b)
 }
 
