@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "NARU-065",
+  "previous": "NARU-064",
+  "base": "fae44258e3772544a001a4de08a928bbd64dcc74",
+  "status": "active",
+  "plan": {
+    "title": "Centralize input observation without changing existing evidence",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Freeze literal unbound check and surface fingerprints and digest expectations before production migration, then prove exact hash/count/Git-or-walk-source compatibility through the shared observation boundary. Cover exclusions/reserved paths, content and definition changes, pack definitions, and platform-supported executable/symlink-text behavior. No ambient context or new encoding enters definition or semantic surface hashes.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestUnboundCompatibility"
+      },
+      {
+        "id": "AC-2",
+        "description": "Migrate local check execution and surface extraction before/after observations in place, retaining prerequisite order, configuration reloads, error mapping and receipt/publication behavior. Demonstrate observation failure before launch and after execution, with no accidental success or stale publication. Run new regressions against the original implementation before migrating.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestObservationFailures"
+      },
+      {
+        "id": "AC-3",
+        "description": "Migrate local current evaluation, surface and policy blocked-row fallbacks and relay evaluation. Observation errors remain nonpassing and cannot upgrade blocked rows. Existing status/Stop/pre-push decisions and relay-without-local-tools behavior remain intact. Distinguish genuine listing failures from content-read evidence and report platform skips.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestObservationFailures"
+      },
+      {
+        "id": "AC-4",
+        "description": "Baseline inspection and approval revalidation consume the same surface observation and refuse failed observations without publishing authority. Demonstrate current-read and preview-to-approval failure behavior before and after migration.",
+        "test": "github.com/Chaebin-Park/naru/internal/baseline/TestObservationFailures"
+      },
+      {
+        "id": "AC-5",
+        "description": "Policy source validation uses the shared surface observation and cannot consume an earlier successful source after current observation fails; existing policy semantic definition comparisons remain pure and unchanged.",
+        "test": "github.com/Chaebin-Park/naru/internal/policy/TestObservationFailures"
+      },
+      {
+        "id": "AC-6",
+        "description": "Relay request and submission freshness share explicit Relay-purpose observation, retain pre/post artifact-copy freshness checks, reject observation failures without exporting or publishing new authority, and continue to avoid local tool or environment probes.",
+        "test": "github.com/Chaebin-Park/naru/internal/relay/TestObservationFailures"
+      },
+      {
+        "id": "AC-7",
+        "description": "All eleven production fileset.Compute sites are replaced by two small concrete observation functions with existing fileset.Digest, no alternate encoder or general plugin abstraction. Retain input-preview and doctor read-only contracts and existing common gate decisions. Record a consumer-to-test evidence matrix and independent code/architecture review.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCommonReportIntegration"
+      }
+    ],
+    "limitations": [
+      "This is a behavior-preserving prerequisite for the immediately following atomic public-value environment/platform binding task. It activates no binding syntax, new receipt schema or input policy, tool probes, symlink target-content reads, hosted service, or new dependency. Permission/symlink platform gaps remain explicit; no atomic filesystem snapshot or sandbox claim."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
