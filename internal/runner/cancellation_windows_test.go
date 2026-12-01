@@ -136,7 +136,7 @@ func TestWindowsCancellationRecovery(t *testing.T) {
 			}()
 			for _, role := range []string{"child", "grandchild"} {
 				waitFile(t, root, role+".pid")
-				data, err := os.ReadFile(filepath.Join(root, role+".pid")) // #nosec G304 -- Fixed fixture role names below a test-owned temporary root.
+				data, err := os.ReadFile(filepath.Join(root, role+".pid")) // #nosec G304 G703 -- Fixed fixture role names below a test-owned temporary root.
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -199,10 +199,10 @@ func TestWindowsCancellationRecovery(t *testing.T) {
 			if _, err := stateRun(root, cfg, Options{}); !errors.Is(err, ErrRecovery) {
 				t.Fatalf("cleanup silently cleared authority: %v", err)
 			}
-			if err := os.Rename(filepath.Join(root, ".naru/state/checks/c.json"), filepath.Join(root, "preserved-c.json")); err != nil {
+			if err := os.Rename(filepath.Join(root, ".naru/state/checks/c.json"), filepath.Join(root, "preserved-c.json")); err != nil { // #nosec G703 -- Fixed receipt and preservation paths inside this test-owned temporary project.
 				t.Fatal(err)
 			}
-			if err := os.Remove(filepath.Join(root, "tree-mode")); err != nil {
+			if err := os.Remove(filepath.Join(root, "tree-mode")); err != nil { // #nosec G703 -- Fixed fixture marker inside this test-owned temporary project.
 				t.Fatal(err)
 			}
 			out, err := stateRun(root, cfg, Options{})

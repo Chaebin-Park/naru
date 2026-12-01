@@ -49,6 +49,36 @@ jobs:
       - name: Verify cancellation, timeout, ownership and inspected recovery
         shell: bash
         run: go test -count=1 -v ./internal/runner -run '^(TestWindowsCancellationRecovery|TestDuplicateExecutionCannotChangeOwner)$'
+      - name: Accept test-only Windows Job List ownership on Go 1.23.12
+        shell: pwsh
+        run: |
+          $expected = @(
+            'TestWindowsJobABI',
+            'TestWindowsJobCreationAndTermination',
+            'TestWindowsJobControllerDeathSuspended',
+            'TestWindowsJobControllerDeathTree',
+            'TestWindowsJobControllerAbort',
+            'TestWindowsJobNested',
+            'TestWindowsJobIncompatibleNested',
+            'TestWindowsJobBreakawayDenied',
+            'TestWindowsJobSetupFailures',
+            'TestWindowsJobHandleChurn'
+          )
+          $pattern = '^(' + ($expected -join '|') + ')$'
+          $evidence = Join-Path $env:RUNNER_TEMP 'windows-job-acceptance.jsonl'
+          go test -count=1 -timeout=4m -json ./internal/runner -run $pattern | Tee-Object -FilePath $evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $events = Get-Content $evidence | ForEach-Object { $_ | ConvertFrom-Json }
+          if (@($events | Where-Object { $_.Action -eq 'skip' }).Count -ne 0) {
+            throw 'Windows Job List acceptance must not skip any case'
+          }
+          foreach ($name in $expected) {
+            $runs = @($events | Where-Object { $_.Test -eq $name -and $_.Action -eq 'run' })
+            $passes = @($events | Where-Object { $_.Test -eq $name -and $_.Action -eq 'pass' })
+            if ($runs.Count -ne 1 -or $passes.Count -ne 1) {
+              throw "Missing native acceptance evidence for $name"
+            }
+          }
       - name: Verify actual installed hook and local remote refs
         shell: bash
         env:

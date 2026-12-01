@@ -59,7 +59,7 @@ func waitFile(t *testing.T, root, path string) {
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
 	for {
-		if _, err := os.Stat(filepath.Join(root, path)); err == nil {
+		if _, err := os.Stat(filepath.Join(root, path)); err == nil { // #nosec G703 -- Test-owned project root and fixed fixture barrier names; no external filesystem input.
 			return
 		}
 		select {

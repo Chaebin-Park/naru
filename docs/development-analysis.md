@@ -69,3 +69,21 @@ The initial 129 findings comprised 73 unchecked-error reports and 56 security re
 Security review decisions are attached to individual operations with rule-specific `#nosec` comments. They do not exclude files or future findings. Review them when trust boundaries change. The initial report remains a historical snapshot; a fresh complete scan establishes the current finding count. NARU-005 now activates strict execution records, locking, cancellation history, and before/after verification. Its remaining recovery and platform limits are described in [execution records](execution-records.md).
 
 NARU-005 additions were rescanned as they were introduced. G702/G703 reports on the subprocess test helper and explicitly selected local repository root were reviewed at their individual call sites. G304 reports on new test log/history paths were likewise restricted to test-owned fixtures. No global exclusions were added.
+
+## NARU-063 Windows analysis review
+
+An additional Windows amd64 scan exposed five pre-existing findings that the
+host-platform scan did not report. Four G703 findings concern fixed PID,
+barrier, receipt-preservation and marker paths below test-owned temporary
+directories (`DEV-6a2b90850fc5`, `DEV-6d3dea9f4788`, `DEV-b1cd1a548833`,
+`DEV-e6440b9fac85`). G103 (`DEV-d4f98ebc4b33`) concerns `LockFileEx`: the
+synchronous call receives the standard-library `syscall.Overlapped` layout,
+and `runtime.KeepAlive` retains the local buffer through the call. Each reviewed
+operation now has an individual rule-specific justification; runtime behavior
+and scanner rules are unchanged. These decisions do not establish hostile
+filesystem confinement or general unsafe-pointer correctness.
+
+New test-only Job List bindings similarly document each native buffer's ABI
+and lifetime. The native fixture asserts amd64 structure sizes and offsets;
+cross-compilation alone does not prove those calls work on Windows. A separate
+Windows-targeted scan and native CI supplement the normal host scan.
