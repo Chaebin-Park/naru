@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-067",
+  "previous": "NARU-066",
+  "base": "416472facfef3db996a678d011780245b141d599",
+  "status": "active",
+  "plan": {
+    "title": "Implement and prove an unwired native Windows launcher with creation-time job ownership",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Preserve product execution and same-check lock behavior while implementing the complete unwired Windows amd64 Go1.23 launcher. Exact-source native run/pass evidence without skips is mandatory for TestWindowsLauncherABI: structures, offsets, attribute_alignment, native_calls; TestWindowsLauncherIO: check_stdin_eof, extractor_request_eof, early_closed_stdin/exit0, early_closed_stdin/exit7, combined_large_output, separate_large_output, returning_writer_error, short_write, stdin_copy_error, stdout_copy_error, stderr_copy_error, blocked_writer_cleanup_before_release, empty_job_output_drain_expiry; TestWindowsLauncherLaunchContext: argument_boundaries, space_unicode_paths, relative_executable_other_cwd, drive_relative_lookup, root_relative_lookup, ambient_lookup_captured_env, last_value_duplicates, declared_duplicate_rejection, unicode_name_folding, drive_entries, non_key_and_empty_entries, systemroot/present, systemroot/empty, systemroot/absent, missing_executable, bad_cwd, errdot, nul/executable, nul/argument, nul/cwd, nul/environment; TestWindowsLauncherExitAndCompletion: native_exit/zero, native_exit/nonzero, native_exit/259, native_exit/high_dword, exit_code_read_failure, wait_failure, ordinary_foreground/exit0, ordinary_foreground/exit7, descendants/exit0/open_output/finish_within_drain, descendants/exit0/open_output/remain_at_expiry, descendants/exit0/closed_output/finish_within_drain, descendants/exit0/closed_output/remain_at_expiry, descendants/exit7/open_output/finish_within_drain, descendants/exit7/open_output/remain_at_expiry, descendants/exit7/closed_output/finish_within_drain, descendants/exit7/closed_output/remain_at_expiry. Prove Go1.23 differential argv/path/environment/stdin semantics, native DWORD exits, joined I/O, five-second natural job completion, and independent cleanup before releasing a blocked writer. Existing portable test is a regression anchor, not native proof.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestDuplicateExecutionCannotChangeOwner"
+      },
+      {
+        "id": "AC-2",
+        "description": "Exact-source native acceptance is mandatory for TestWindowsLauncherCancellation: before_create, during_create, after_create_before_resume, active_tree, timeout, blocked_stdin, during_natural_drain, natural_exit_race, fixed_cleanup_deadline; TestWindowsLauncherInheritanceAndIsolation: standard_handles_only, descendant_membership, concurrent_launches, unrelated_survives, breakaway_denied; TestWindowsLauncherControllerDeath: assigned_suspended, active_tree/open_output, active_tree/closed_output, shell_exit_before_kill/open_output, shell_exit_before_kill/closed_output; TestWindowsLauncherFailuresAndNesting: create_job, configure_job, pipe_setup, duplicate_handle, initialize_attributes, update_job_list, update_handle_list, create_process, membership, resume, process_wait, accounting_query, terminate_job, pipe_close, thread_close, process_close, job_close, cleanup_error_not_launch_rejection, compatible_nesting, populated_disjoint_rejection, production_host_denial; TestWindowsLauncherHandleChurn: success_failure_cancel_32_rounds. Use creation-time Job List membership, sole noninheritable kill-on-close owner, explicit standard handles, fixed independent cleanup deadlines and retained process witnesses. Controller-death proof must use the new launcher, acknowledge live descendants and pause before ordinary termination; harness owns no job handle and records observation before fallback disposal. Require named leaf and top-level manifests, zero skips/failures, ten repetitions of foreground controls, start/cancellation/deadline, controller death and setup/rollback failure cases, plus warmed 32-round churn with justified four-handle allowance. No unsafe fallback or recovery bypass.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIPathLifecycle"
+      },
+      {
+        "id": "AC-3",
+        "description": "Retain both existing product launcher captures, old/new receipt compatibility and all public-context acceptance while the new native entry stays unwired. Reconcile closed NARU-066 without recapturing child environment or confusing ambient PATH/PATHEXT shell lookup with tool identity. Existing Go1.23 Windows binding and test-only Job Object acceptance remain required. Update current-behavior/evidence documents honestly; activation, receipt process-completion reason and keyboard Ctrl-C evidence belong to later work.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingLaunchSnapshot"
+      }
+    ],
+    "limitations": [
+      "Unwired production-shaped Windows amd64 launcher only. Product check/extractor activation is a separate atomic successor after exact-source native acceptance and independent review. No new dependencies, toolchain installation, automatic recovery, stale-PID cleanup, hostile-process containment, platform expansion or desktop interaction. Generated console delivery and actual keyboard evidence are distinct. Native cleanup is bounded separately from arbitrary application writer delays; joined writers can delay return without a universal bound. Missing native evidence keeps this task open."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
