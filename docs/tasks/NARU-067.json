@@ -3,7 +3,7 @@
   "id": "NARU-067",
   "previous": "NARU-066",
   "base": "416472facfef3db996a678d011780245b141d599",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Implement and prove an unwired native Windows launcher with creation-time job ownership",
     "profile": "code-v1",
@@ -28,6 +28,6 @@
       "Unwired production-shaped Windows amd64 launcher only. Product check/extractor activation is a separate atomic successor after exact-source native acceptance and independent review. No new dependencies, toolchain installation, automatic recovery, stale-PID cleanup, hostile-process containment, platform expansion or desktop interaction. Generated console delivery and actual keyboard evidence are distinct. Native cleanup is bounded separately from arbitrary application writer delays; joined writers can delay return without a universal bound. Missing native evidence keeps this task open."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "7555785e7ab1c0cbcb1660c3edce325d8163c2ce",
+  "evidence": "e333ff2d4b704e403ee29ed1c5558cbf0c627cb471d57a53ee25578d0397b82a"
 }
