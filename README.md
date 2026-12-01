@@ -17,6 +17,8 @@ naru status
 
 Review `.naru/config.yaml` after initialization. Define each check's command and input globs so that a change to any file the command relies on invalidates its receipt. Include build configuration and dependency manifests where applicable. A mode selects the required checks. Run `naru mode <name>` to change the mode for this working copy.
 
+In the development version, run `naru inputs test` to preview the files selected for a named check without executing it. `naru inputs --json test` returns complete, sorted relative-path inventories; text shows at most 20 paths per category. Exit 1 means no inputs matched. Git-ignored files and pruned runtime state are not inventoried. This is a listing preview, not a check result or automatic dependency discovery.
+
 ## Read the result and enforce it
 
 | Result | Action |

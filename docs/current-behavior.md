@@ -32,6 +32,12 @@ The [policy contract](policy.md) adds strict rule indexing, executable fixtures,
 
 [Human relay](relay.md) uses schema 3 `human-relay-v1` evidence in the current check slot. Existing schema 2 local runs and legacy compatibility keep their meanings. Requests supersede current evidence with pending authority; accepted artifact-backed results remain subject to current input/definition, expiry and artifact hash checks. Provenance stays human-relayed; CI runs its own actual checks.
 
+## Input preview (NARU-060)
+
+`naru inputs [--json] <check>` uses the same file selector as content hashing. It reports the listing source, input/exclude/reserved patterns, and sorted root-relative selected, excluded and unmatched paths. Exclusions apply to candidates matching an input; other candidates are unmatched. Files omitted by Git ignore rules or directory pruning are not exhaustively inventoried. Text lists at most 20 paths per category; JSON contains complete arrays.
+
+No configured command, content hashing or receipt evaluation runs, and no runtime state is written. A listing can change before the next command; success is not proof of readable contents, dependency completeness, passing checks or an atomic snapshot. Existing symlink hashing semantics are unchanged. Exit codes are 0 for a nonempty listing, 1 for empty inputs, 64 for usage/config errors and 70 for listing/output errors. Parsed `--json` requests return schema 1 with an error code/message when unsuccessful; argument-parser errors retain stderr usage behavior. The command is included in native Linux and targeted Windows verification.
+
 ## Commands and exit codes
 
 Flags precede positional arguments. Subcommand flag parsing uses Go's `flag` package. Invalid flags return 64; top-level `help`, `-h`, and `--help` return 0. Subcommand help currently returns 64.

@@ -70,6 +70,7 @@ const usage = `naru — verify that an AI agent's work is actually done.
 Usage:
   naru init [--force]                 create .naru/config.yaml for this repository
   naru check [--mode M] [check...]    run checks and record receipts
+  naru inputs [--json] <check>        preview declared inputs without running a check
   naru status [--mode M] [--json | --markdown]     show whether required checks pass for the current files
   naru mode [name | --clear]          show or set the mode for this working copy
   naru gate stop                      agent Stop hook: exit 2 with reasons unless satisfied
@@ -110,6 +111,8 @@ func Run(args []string, env Env) (code int) {
 		return cmdCheck(args[1:], env)
 	case "status":
 		return cmdStatus(args[1:], env)
+	case "inputs":
+		return cmdInputs(args[1:], env)
 	case "mode":
 		return cmdMode(args[1:], env)
 	case "gate":

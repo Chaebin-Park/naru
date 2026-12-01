@@ -210,19 +210,52 @@ type Digest struct {
 	Source    Source
 }
 
+// Selection explains the current listing before content hashing. Git-ignored
+// paths and directories pruned by List are absent, not inventoried exclusions.
+type Selection struct {
+	Source    Source   `json:"source"`
+	Files     []string `json:"files"`
+	Excluded  []string `json:"excluded"`
+	Unmatched []string `json:"unmatched"`
+}
+
+// ReservedPatterns returns the runtime-state and VCS exclusions used by Select.
+func ReservedPatterns() []string { return append([]string{}, alwaysExcluded...) }
+
+// Select lists paths with the same inclusion and exclusion rules used by Compute.
+// It does not read file contents, execute checks, or write runtime state.
+func Select(root string, include, exclude []string) (Selection, error) {
+	inc, err := NewMatcher(include)
+	if err != nil {
+		return Selection{}, fmt.Errorf("inputs: %w", err)
+	}
+	exc, err := NewMatcher(append(append([]string{}, alwaysExcluded...), exclude...))
+	if err != nil {
+		return Selection{}, fmt.Errorf("exclude: %w", err)
+	}
+	files, src, err := List(root)
+	if err != nil {
+		return Selection{}, err
+	}
+	s := Selection{Source: src, Files: []string{}, Excluded: []string{}, Unmatched: []string{}}
+	for _, f := range files {
+		switch {
+		case !inc.Match(f):
+			s.Unmatched = append(s.Unmatched, f)
+		case exc.Match(f):
+			s.Excluded = append(s.Excluded, f)
+		default:
+			s.Files = append(s.Files, f)
+		}
+	}
+	return s, nil
+}
+
 // Compute hashes every listed entry matching include and not matching exclude,
 // together with salt (the canonical check definition), so changing either the
 // files or the way the check runs invalidates receipts.
 func Compute(root string, include, exclude []string, salt string) (Digest, error) {
-	inc, err := NewMatcher(include)
-	if err != nil {
-		return Digest{}, fmt.Errorf("inputs: %w", err)
-	}
-	exc, err := NewMatcher(append(append([]string{}, alwaysExcluded...), exclude...))
-	if err != nil {
-		return Digest{}, fmt.Errorf("exclude: %w", err)
-	}
-	files, src, err := List(root)
+	selected, err := Select(root, include, exclude)
 	if err != nil {
 		return Digest{}, err
 	}
@@ -230,10 +263,7 @@ func Compute(root string, include, exclude []string, salt string) (Digest, error
 	writeField(h, "naru-inputs-v2")
 	writeField(h, salt)
 	n := 0
-	for _, f := range files {
-		if !inc.Match(f) || exc.Match(f) {
-			continue
-		}
+	for _, f := range selected.Files {
 		sum, err := entrySum(filepath.Join(root, filepath.FromSlash(f)))
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
@@ -245,7 +275,7 @@ func Compute(root string, include, exclude []string, salt string) (Digest, error
 		writeField(h, sum)
 		n++
 	}
-	return Digest{Hash: "sha256:" + hex.EncodeToString(h.Sum(nil)), FileCount: n, Source: src}, nil
+	return Digest{Hash: "sha256:" + hex.EncodeToString(h.Sum(nil)), FileCount: n, Source: selected.Source}, nil
 }
 
 // writeField length-prefixes each value so no two different input sets can

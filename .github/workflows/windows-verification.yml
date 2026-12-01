@@ -43,6 +43,9 @@ jobs:
       - name: Verify installed CLI paths and receipt lifecycle
         shell: bash
         run: go test -count=1 -v ./internal/cli -run '^TestCLIPathLifecycle$'
+      - name: Verify read-only input previews
+        shell: bash
+        run: go test -count=1 -v ./internal/cli -run '^TestInputsPreview'
       - name: Verify cancellation, timeout, ownership and inspected recovery
         shell: bash
         run: go test -count=1 -v ./internal/runner -run '^(TestWindowsCancellationRecovery|TestDuplicateExecutionCannotChangeOwner)$'
