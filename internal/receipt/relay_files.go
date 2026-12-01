@@ -72,8 +72,8 @@ func ValidateRelayEvidence(root string, r RelayRecord, now time.Time) error {
 	return nil
 }
 
-// RelayDefinitionMatches also compares timeout, which the shared fingerprint
-// does not include, and preserves the exact request's configured selections.
+// RelayDefinitionMatches compares the canonical definition and every duplicated
+// packet field, including timeout metadata and exact configured selections.
 func RelayDefinitionMatches(p RelayPacket, cfg *config.Config) bool {
 	ch, ok := cfg.Checks[p.Check]
 	if !ok {
