@@ -226,6 +226,19 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(report['reader_guard'], 'fanotify-tgid-v1')
             self.assertEqual(report['samples_data'][0]['reader_guard'], 'fanotify-tgid-v1')
             self.assertEqual(report['samples_data'][0]['manifest_sha256'], report['provenance']['manifest_sha256'])
+        result = subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('measure-status.py')),
+            binary, '--compare-reader-guard', '--samples', '2', '--files', '4', '--bytes', '4096', '--checks', '2'],
+            capture_output=True, text=True, timeout=60, check=True)
+        report = json.loads(result.stdout)
+        for name, data in report['collectors'].items():
+            self.assertEqual(data['samples'], 2)
+            for sample in data['samples_data']:
+                self.assertEqual(sample['manifest_sha256'], report['provenance']['manifest_sha256'])
+                self.assertTrue(sample['status']['satisfied'])
+                if name == 'guarded':
+                    self.assertGreater(sample['reader_guard_events'], 0)
+                    self.assertGreater(sample['reader_guard_service_ns'], 0)
+                    self.assertGreater(sample['reader_guard_wait_ns'], 0)
 
 
 if __name__ == '__main__':

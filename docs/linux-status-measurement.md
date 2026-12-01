@@ -2,6 +2,18 @@
 
 Since NARU-057, the Linux collector waits for reader-guard descriptor readiness between service/reap attempts, with a 1 ms idle timeout. Earlier versions slept unconditionally for 1 ms, potentially delaying every permission handshake. Pending events, monitor failures, timeout and unexpected readers still reject the sample. Historical measurements below retain that older polling cost. Fresh paired measurements are required before attributing an improvement or ordinary product latency. The unguarded collector keeps its bounded exit polling.
 
+## Paired warm collector comparison (NARU-058)
+
+In an isolated Linux environment with the reader-guard prerequisites, run:
+
+```sh
+python3 -B scripts/measure-status.py /path/to/naru --compare-reader-guard --samples 30 --checks 3
+```
+
+This mode prepares exactly one 10,000-file/100MiB fixture, binary and set of three passing receipts. Both collectors share its manifest. Each pair reverses execution order to distribute warm-order effects. One warmup per collector is excluded. Every result must report the same required passing checks and survive metadata/content validation. Any failed or changed sample aborts the comparison without emitting a partial success report. The mode requires Linux and warm-cache, cannot combine with `--reader-guard`, and never resets a cache.
+
+The `paired-warm-collectors-v1` JSON records separate p50/p95 and child peak RSS, all measured rows, pair/order, manifest and binary hashes. Guarded rows additionally record permission-event count and wall nanoseconds spent in service calls and readiness waits inside the timed interval. Those counters are parts of the collector interval, not additive measurements of product CPU use. The remaining interval includes launch, child work, scheduling and reaping. Guard setup and post-sample content validation remain outside timing. `status-performance.yml` runs this comparison manually on a SHA-bound disposable Ubuntu runner and retains only synthetic results and environment metadata for 30 days.
+
 The synthetic `scripts/measure-status.py` workload supports Linux and macOS. Linux uses `scripts/linux_status_measure.py`; macOS retains `/usr/bin/time -l`. Warm-cache still excludes one warmup; first-run includes exactly one first status after receipt preparation. Preparation reads inputs, so first-run is not cold. All public CLI cold-cache requests still exit 2 before preparation. Controller-only isolated-guest integration is described below; the public CLI does not provide a reset backend.
 
 ```sh

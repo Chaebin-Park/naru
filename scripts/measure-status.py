@@ -39,7 +39,12 @@ def parse_args(argv=None):
                         default="warm-cache")
     parser.add_argument("--reader-guard", action="store_true",
                         help="require Linux fanotify and visible procfs; isolated synthetic fixture only")
+    parser.add_argument("--compare-reader-guard", action="store_true",
+                        help="alternate ordinary and guarded warm samples on one Linux fixture")
     args = parser.parse_args(argv)
+    if args.compare_reader_guard and (platform.system() != "Linux"
+            or args.cache_mode != "warm-cache" or args.reader_guard):
+        parser.error("--compare-reader-guard requires Linux warm-cache without --reader-guard")
     if args.reader_guard and platform.system() != "Linux":
         parser.error("--reader-guard requires Linux")
     if args.cache_mode == "cold-cache":
@@ -55,6 +60,7 @@ def parse_args(argv=None):
 
 def validate_status(report, names):
     if (type(report.get("satisfied")) is not bool or not report["satisfied"]
+            or report.get("unverified", False) is not False
             or not isinstance(report.get("checks"), list)
             or len(report["checks"]) != len(names)
             or any(not isinstance(check, dict) or check.get("state") != "pass"
@@ -63,7 +69,56 @@ def validate_status(report, names):
         raise RuntimeError("measured status did not verify the expected fixture checks")
 
 
+def compare_collectors(prepared, args, names):
+    """Pair collectors on identical files, receipts and binary, reversing order each round."""
+    if platform.system() != "Linux" or args.cache_mode != "warm-cache" or args.reader_guard:
+        raise ValueError("collector comparison requires ordinary Linux warm-cache arguments")
+    rows = {"ordinary": [], "guarded": []}
+    first = {}
+    expected_status = None
+    for index in range(args.samples + 1):
+        order = ("ordinary", "guarded") if index % 2 == 0 else ("guarded", "ordinary")
+        for position, name in enumerate(order):
+            prepared.validate_metadata()
+            sample = (collect_guarded(prepared) if name == "guarded" else
+                      collect_linux([str(prepared.binary), "status", "--json"], prepared.root))
+            report = json.loads(sample["stdout"])
+            validate_status(report, names)
+            if expected_status is None:
+                expected_status = report
+            elif report != expected_status:
+                raise RuntimeError("paired collector status changed")
+            prepared.verify_contents()
+            if index == 0:
+                first[name] = sample["seconds"]
+                continue
+            row = {key: sample[key] for key in
+                   ("seconds", "max_rss_bytes", "started_ns", "finished_ns",
+                    "reader_guard_events", "reader_guard_service_ns", "reader_guard_wait_ns")
+                   if key in sample}
+            row.update({"pair": index, "position": position,
+                        "manifest_sha256": prepared.manifest_sha256,
+                        "status": report, "exit_code": 0})
+            rows[name].append(row)
+    return {
+        "protocol": "paired-warm-collectors-v1", "cache_mode": "warm-cache",
+        "cache_evidence": "receipt preparation and post-sample validation read inputs; no reset",
+        "files": args.files, "bytes": args.bytes, "checks": args.checks,
+        "samples_per_collector": args.samples, "warmups_per_collector": 1,
+        "platform": platform.platform(), "machine": platform.machine(),
+        "collector": "linux-wait4", "wall_scope": "launch-through-observed-reap",
+        "rss_scope": "wait4 child peak; excludes controller memory",
+        "binary_sha256": prepared.binary_sha256, "provenance": prepared.export(),
+        "collectors": {name: {"first_status_seconds": first[name],
+                              "samples": len(data), **summarize(data), "samples_data": data}
+                       for name, data in rows.items()},
+    }
+
+
 def measure(args, session=None):
+    if args.compare_reader_guard and (session is not None or platform.system() != "Linux"
+            or args.cache_mode != "warm-cache" or args.reader_guard):
+        raise ValueError("collector comparison requires ordinary Linux warm-cache arguments")
     if args.cache_mode == "cold-cache":
         if type(session) is not GuestSession or not args.reader_guard:
             raise ValueError("cold-cache requires a live verified-guest session and reader guard")
@@ -93,6 +148,8 @@ def measure(args, session=None):
             [str(binary), "check"], cwd=root, check=True, capture_output=True, timeout=120
         )
         with PreparedWorkload(root, binary, binary_sha256) as prepared:
+            if args.compare_reader_guard:
+                return compare_collectors(prepared, args, names)
             rows = []
             warmups = 1 if args.cache_mode == "warm-cache" else 0
             for i in range(args.samples + warmups):

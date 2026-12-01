@@ -1,0 +1,71 @@
+name: Paired status performance
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full source commit to measure at the selected ref
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_SOURCE: ${{ inputs.source_commit }}
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+      GOENV: 'off'
+      GOFLAGS: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Assert source and prepare isolated output
+        shell: bash
+        run: |
+          [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$EXPECTED_SOURCE" = "$GITHUB_SHA"
+          test "$EXPECTED_SOURCE" = "$(git rev-parse HEAD)"
+          test "$(uname -sm)" = 'Linux x86_64'
+          umask 077
+          mkdir "$RUNNER_TEMP/performance" "$RUNNER_TEMP/workload"
+          go build -o "$RUNNER_TEMP/naru-measure" ./cmd/naru
+          {
+            git rev-parse HEAD
+            uname -a
+            go version
+            python3 --version
+            stat -f -c '%T' "$RUNNER_TEMP/workload"
+            go version -m "$RUNNER_TEMP/naru-measure"
+          } > "$RUNNER_TEMP/performance/environment.txt"
+      - name: Compare collectors on the same warm fixture
+        shell: bash
+        run: |
+          sudo env TMPDIR="$RUNNER_TEMP/workload" python3 -B scripts/measure-status.py \
+            "$RUNNER_TEMP/naru-measure" --compare-reader-guard --samples 30 --checks 3 \
+            > "$RUNNER_TEMP/performance/paired-warm.json"
+          python3 - "$RUNNER_TEMP/performance/paired-warm.json" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          assert report['files'] == 10000 and report['bytes'] == 104857600
+          assert report['checks'] == 3 and report['samples_per_collector'] == 30
+          for name, result in report['collectors'].items():
+              assert result['samples'] == len(result['samples_data']) == 30
+              print(name, {k: result[k] for k in ('median_seconds', 'p95_seconds', 'max_rss_bytes')})
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paired-status-performance
+          path: ${{ runner.temp }}/performance/
+          if-no-files-found: error
+          retention-days: 30

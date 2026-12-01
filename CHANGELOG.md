@@ -6,6 +6,10 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- Compare ordinary and guarded Linux warm status on one prepared workload with alternating sample order, separate summaries and guard timing counters.
+
 ### Fixed
 
 - Wake guarded Linux measurement collection on permission-event readiness instead of adding a fixed polling delay to file accesses.

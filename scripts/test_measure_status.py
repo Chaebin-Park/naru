@@ -19,6 +19,54 @@ spec.loader.exec_module(measure)
 
 
 class MeasurementTests(unittest.TestCase):
+    def test_comparison_rejects_incompatible_options(self):
+        for system, extra in [("Darwin", []), ("Linux", ["--reader-guard"]),
+                              ("Linux", ["--cache-mode", "first-run"]),
+                              ("Linux", ["--cache-mode", "cold-cache"])]:
+            with patch.object(measure.platform, "system", return_value=system), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as failure:
+                    measure.parse_args(["naru", "--compare-reader-guard", *extra])
+                self.assertEqual(failure.exception.code, 2)
+
+    def test_comparison_pairs_one_manifest_and_rejects_partial_results(self):
+        with patch.object(measure.platform, "system", return_value="Linux"):
+            args = measure.parse_args(["naru", "--compare-reader-guard", "--samples", "2", "--files", "1", "--bytes", "1"])
+        prepared = Mock(manifest_sha256="digest", binary_sha256="binary", binary=Path('/fixture/naru'), root=Path('/fixture'))
+        prepared.export.return_value = {"manifest_sha256": "digest"}
+        sample = {"stdout": '{"satisfied":true,"checks":[{"check":"check0","state":"pass"}]}',
+                  "seconds": .001, "max_rss_bytes": 4096, "started_ns": 10, "finished_ns": 11,
+                  "reader_guard_events": 3, "reader_guard_service_ns": 2, "reader_guard_wait_ns": 3}
+        calls = []
+        def ordinary(command, root):
+            self.assertEqual(command, ['/fixture/naru', 'status', '--json'])
+            self.assertEqual(root, prepared.root)
+            calls.append('ordinary')
+            return sample
+        def guarded(workload):
+            self.assertIs(workload, prepared)
+            calls.append('guarded')
+            return sample
+        with patch.object(measure.platform, "system", return_value="Linux"), patch.object(measure, "collect_linux", side_effect=ordinary), patch.object(measure, "collect_guarded", side_effect=guarded) as collect:
+            report = measure.compare_collectors(prepared, args, ['check0'])
+            self.assertEqual(calls, ['ordinary', 'guarded', 'guarded', 'ordinary', 'ordinary', 'guarded'])
+            self.assertEqual(prepared.verify_contents.call_count, 6)
+            for result in report['collectors'].values():
+                self.assertEqual(result['samples'], 2)
+                self.assertEqual([r['pair'] for r in result['samples_data']], [1, 2])
+                self.assertTrue(all(r['manifest_sha256'] == 'digest' for r in result['samples_data']))
+            collect.side_effect = RuntimeError('guard failed')
+            with self.assertRaisesRegex(RuntimeError, 'guard failed'):
+                measure.compare_collectors(prepared, args, ['check0'])
+            collect.side_effect = lambda _: {**sample, 'stdout': '{}'}
+            with self.assertRaisesRegex(RuntimeError, 'did not verify'):
+                measure.compare_collectors(prepared, args, ['check0'])
+            collect.side_effect = lambda _: {**sample, 'stdout': '{"satisfied":true,"checks":[{"check":"check0","state":"pass","current_hash":"different"}]}'}
+            with self.assertRaisesRegex(RuntimeError, 'status changed'):
+                measure.compare_collectors(prepared, args, ['check0'])
+            prepared.verify_contents.side_effect = ValueError('input changed')
+            with self.assertRaisesRegex(ValueError, 'input changed'):
+                measure.compare_collectors(prepared, args, ['check0'])
+
     def test_summary(self):
         rows = [{"seconds": n, "max_rss_bytes": 100 - n} for n in range(1, 21)]
         self.assertEqual(measure.summarize(rows), {
@@ -130,7 +178,7 @@ class LinuxCollectorTests(unittest.TestCase):
     def test_status_rejects_false_success(self):
         valid = {"satisfied": True, "checks": [{"check": "check0", "state": "pass"}]}
         measure.validate_status(valid, ["check0"])
-        for bad in [{}, {**valid, "satisfied": "true"}, {**valid, "checks": []},
+        for bad in [{}, {**valid, "satisfied": "true"}, {**valid, "unverified": True}, {**valid, "checks": []},
                     {**valid, "checks": [{"check": "wrong", "state": "pass"}]},
                     {**valid, "checks": [{"check": "check0", "state": "stale"}]},
                     {**valid, "checks": [None]}]:

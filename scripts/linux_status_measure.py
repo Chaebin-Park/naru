@@ -22,6 +22,7 @@ def collect(command, cwd, timeout=120, reader_guard=None, probe_finished_ns=None
         raise ValueError("measurement timeout must be positive")
     # Files avoid pipe deadlock while this function exclusively owns wait4/reaping.
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        guard_service_ns, guard_wait_ns = 0, 0
         started = time.monotonic_ns()
         if probe_finished_ns is not None:
             if (type(probe_finished_ns) is not int
@@ -37,12 +38,16 @@ def collect(command, cwd, timeout=120, reader_guard=None, probe_finished_ns=None
                                  stdout=output, stderr=errors, start_new_session=True, close_fds=True)
         try:
             if reader_guard is not None:
+                before_service = time.monotonic_ns()
                 reader_guard.service(None)
+                guard_service_ns += time.monotonic_ns() - before_service
                 child.stdin.write(b"go\n")
                 child.stdin.close()
             while True:
                 if reader_guard is not None:
+                    before_service = time.monotonic_ns()
                     reader_guard.service(child.pid)
+                    guard_service_ns += time.monotonic_ns() - before_service
                 pid, status, usage = os.wait4(child.pid, os.WNOHANG)
                 if pid:
                     child.returncode = os.waitstatus_to_exitcode(status)
@@ -55,7 +60,9 @@ def collect(command, cwd, timeout=120, reader_guard=None, probe_finished_ns=None
                     # Permission events stop the child until serviced. Wake on
                     # readiness instead of adding 1ms to each file access.
                     # The timeout still bounds exit/timeout detection when idle.
+                    before_wait = time.monotonic_ns()
                     select.select([reader_guard.fd], [], [], .001)
+                    guard_wait_ns += time.monotonic_ns() - before_wait
         except ChildProcessError as error:
             # Reaping ownership was lost: do not signal a potentially reused PID.
             child.returncode = 255
@@ -86,4 +93,6 @@ def collect(command, cwd, timeout=120, reader_guard=None, probe_finished_ns=None
         return {"stdout": stdout, "stderr": stderr,
                 "seconds": (finished - started) / 1_000_000_000,
                 "max_rss_bytes": rss_bytes(usage.ru_maxrss),
+                "reader_guard_service_ns": guard_service_ns,
+                "reader_guard_wait_ns": guard_wait_ns,
                 "started_ns": started, "finished_ns": finished}
