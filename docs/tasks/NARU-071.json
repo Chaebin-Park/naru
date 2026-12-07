@@ -3,7 +3,7 @@
   "id": "NARU-071",
   "previous": "NARU-070",
   "base": "2317392532030b199768ce5dccaaacfb94b37283",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Reject unreadable Git entries instead of silently omitting inputs",
     "profile": "code-v1",
@@ -33,6 +33,6 @@
       "This changes non-absence Lstat error handling only. Symlink target contents, atomic filesystem snapshots, hostile-process confinement and tool identity remain outside scope. Real cyclic-link regression must run on macOS/Linux; Windows may skip the fixture when symlink privileges are unavailable, which does not establish native Windows coverage of that case. Existing cross-platform and native CI checks remain regression guards. No dependency, toolchain, release or desktop changes."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "d8cc01753075682088a4cda33a7edfa4a8c3d6f7",
+  "evidence": "19b7f99d7619ec3587170b069e11499c2375eece5426eea5d8397ca07cce9bb2"
 }
