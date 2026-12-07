@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Chaebin-Park/naru/internal/config"
+	"github.com/Chaebin-Park/naru/internal/fileset"
 )
 
 // Context is one captured incoming process environment and process platform.
@@ -51,7 +52,7 @@ func ContextReason(err error) string {
 	if errors.As(err, &e) {
 		return e.reason
 	}
-	return ""
+	return fileset.BindingReason(err)
 }
 
 // ErrRelayContext rejects definitions requiring unattested remote context.

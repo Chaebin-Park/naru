@@ -83,6 +83,20 @@ jobs:
       - name: Verify cancellation, timeout, ownership and inspected recovery
         shell: bash
         run: go test -count=1 -v ./internal/runner -run '^(TestWindowsCancellationRecovery|TestDuplicateExecutionCannotChangeOwner)$'
+      - name: Count native symlink dependency acceptance
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s scripts -p test_symlink_files_manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B scripts/symlink_files_manifest.py --output-dir "$env:RUNNER_TEMP/symlink-files"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain native symlink dependency evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symlink-files-windows-${{ github.sha }}
+          path: ${{ runner.temp }}/symlink-files/
+          if-no-files-found: error
       - name: Accept test-only Windows Job List ownership on Go 1.23.12
         shell: pwsh
         run: |

@@ -13,11 +13,12 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Binding declares only finite public context, never arbitrary environment data.
+// Binding declares finite public context and opt-in file dependencies.
 type Binding struct {
 	Version  int         `yaml:"version" json:"version"`
 	Env      []PublicEnv `yaml:"env" json:"env,omitempty"`
 	Platform []string    `yaml:"platform" json:"platform,omitempty"`
+	Symlinks string      `yaml:"symlinks" json:"symlinks,omitempty"`
 }
 
 // PublicEnv lists the complete finite set of permitted public values for a name.
@@ -36,9 +37,9 @@ func (b *Binding) Validate() error {
 		return nil
 	}
 	bad := func() error {
-		return errors.New("invalid bind: require version 1, bounded public-value declarations and/or os/arch selectors")
+		return errors.New("invalid bind: require version 1, bounded public-value declarations, os/arch selectors and/or symlinks: in-root-files")
 	}
-	if b.Version != 1 || len(b.Env)+len(b.Platform) == 0 || len(b.Env) > 32 || len(b.Platform) > 2 {
+	if b.Version != 1 || (len(b.Env)+len(b.Platform) == 0 && b.Symlinks == "") || len(b.Env) > 32 || len(b.Platform) > 2 || (b.Symlinks != "" && b.Symlinks != "in-root-files") {
 		return bad()
 	}
 	names := map[string]bool{}
@@ -227,12 +228,15 @@ func bindingSequence(n *yaml.Node) bool {
 	return n.Kind == yaml.SequenceNode && n.Tag == "!!seq" && len(n.Content) > 0
 }
 func bindingShape(n *yaml.Node) error {
-	fields, err := bindingMap(n, []string{"version"}, []string{"env", "platform"})
+	fields, err := bindingMap(n, []string{"version"}, []string{"env", "platform", "symlinks"})
 	if err != nil {
 		return err
 	}
 	if !bindingScalar(fields["version"], "!!int") {
 		return errors.New("bind.version requires an integer")
+	}
+	if s := fields["symlinks"]; s != nil && (!bindingScalar(s, "!!str") || s.Value != "in-root-files") {
+		return errors.New("bind.symlinks requires in-root-files")
 	}
 	if env := fields["env"]; env != nil {
 		if !bindingSequence(env) {

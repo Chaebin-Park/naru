@@ -19,16 +19,29 @@ import (
 const StateSchema = 2
 const InputPolicy = "before-after-v1"
 const PublicContextPolicy = "before-after-public-context-v1"
+const SymlinkFilesPolicy = "before-after-symlink-files-v1"
 
 // PolicyFor selects the contract required by a check declaration.
 func PolicyFor(ch config.Check) string {
 	if ch.Bind != nil {
+		if ch.Bind.Symlinks == "in-root-files" {
+			return SymlinkFilesPolicy
+		}
 		return PublicContextPolicy
 	}
 	return InputPolicy
 }
-func contextReason(s string) bool {
-	return s == "context_env_absent" || s == "context_env_value" || s == "context_env_ambiguous"
+
+// ContextReasonAllowed reports whether the policy supports a finite context rejection.
+func ContextReasonAllowed(policy, reason string) bool {
+	switch reason {
+	case "context_env_absent", "context_env_value", "context_env_ambiguous":
+		return policy == PublicContextPolicy || policy == SymlinkFilesPolicy
+	case "binding_input_unreadable", "binding_target_rejected", "binding_limit_exceeded":
+		return policy == SymlinkFilesPolicy
+	default:
+		return false
+	}
 }
 
 const (
@@ -100,7 +113,7 @@ func utc(t time.Time) bool { _, offset := t.Zone(); return !t.IsZero() && offset
 // Validate rejects inconsistent evidence before either storage or evaluation.
 func (r Record) Validate(check string) error {
 	bad := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalid, why) }
-	if r.Schema != StateSchema || (r.Inputs.Policy != InputPolicy && r.Inputs.Policy != PublicContextPolicy) {
+	if r.Schema != StateSchema || (r.Inputs.Policy != InputPolicy && r.Inputs.Policy != PublicContextPolicy && r.Inputs.Policy != SymlinkFilesPolicy) {
 		return ErrUnsupported
 	}
 	if !config.NamePattern.MatchString(check) || r.Check != check {
@@ -127,7 +140,7 @@ func (r Record) Validate(check string) error {
 			if !e.Unavailable.Validate() || i.Reason != nil {
 				return bad("not-run prerequisite fields")
 			}
-		} else if i.Policy != PublicContextPolicy || i.Reason == nil || !contextReason(*i.Reason) {
+		} else if i.Reason == nil || !ContextReasonAllowed(i.Policy, *i.Reason) {
 			return bad("not-run context fields")
 		}
 		return nil
@@ -179,7 +192,7 @@ func (r Record) Validate(check string) error {
 		switch *i.Reason {
 		case "input_read_failed", "definition_unreadable", "empty_inputs", "owner_lost", "process_incomplete":
 		default:
-			if i.Policy != PublicContextPolicy || !contextReason(*i.Reason) {
+			if !ContextReasonAllowed(i.Policy, *i.Reason) {
 				return bad("input reason")
 			}
 		}

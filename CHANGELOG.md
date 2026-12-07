@@ -8,6 +8,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Added
 
+- Add opt-in `bind.symlinks: in-root-files` for one-hop, in-project regular-file dependencies, including targets outside input globs. Bind target content and executable metadata, enforce path/eligibility/read limits, and preserve default hashing. Local schema 2 uses `before-after-symlink-files-v1`; unsafe observations produce durable denial without command launch. See [dependency rules](docs/context-binding.md#symlink-file-dependencies).
+
 - Add optional per-check/surface public context binding with finite environment allowlists and process OS/architecture selectors. Capture one launch environment, enforce before/after/current freshness and durable context denial, preserve unbound evidence, and reject bound relay. Bound local records use schema 2 policy `before-after-public-context-v1`; declarations and limits are documented in [public context binding](docs/context-binding.md).
 
 - Add `naru doctor [--mode M] [--json]` for read-only local prerequisite diagnostics and advisory hook-file checks, without executing configured checks, version probes or hooks, and without automatic repair.

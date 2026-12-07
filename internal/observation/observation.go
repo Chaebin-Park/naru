@@ -51,6 +51,9 @@ func compute(root string, ch config.Check, exclude []string, definition string, 
 			return fileset.Digest{}, err
 		}
 		definition = salt
+		if ch.Bind.Symlinks == "in-root-files" {
+			return fileset.ComputeSymlinkFiles(root, ch.Inputs, exclude, definition)
+		}
 	}
 	return fileset.Compute(root, ch.Inputs, exclude, definition)
 }

@@ -287,7 +287,7 @@ func afterInputs(root, name string, definition string, starting receipt.Inputs) 
 	if err != nil {
 		if code := observation.ContextReason(err); code != "" {
 			reason = "definition_unreadable"
-			if i.Policy == receipt.PublicContextPolicy {
+			if receipt.ContextReasonAllowed(i.Policy, code) {
 				reason = code
 			}
 		}
