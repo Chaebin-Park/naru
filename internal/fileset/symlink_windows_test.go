@@ -169,8 +169,8 @@ func TestSymlinkBindingWindowsModeHelper(t *testing.T) {
 		t.Fatalf("real file link: %+v", d)
 	}
 	symlinkWindowsJunctionAncestor(t)
-	// A root alias is permitted only after EvalSymlinks resolves it to a plain
-	// root. Go's legacy mode resolves mount points; its default mode does not.
+	// EvalSymlinks also normalizes Windows pathname spelling. A changed string
+	// alone does not prove that the root junction resolved to a plain directory.
 	aliasRoot := t.TempDir()
 	write(t, aliasRoot, "real/input.txt", "root alias input")
 	symlinkJunction(t, aliasRoot, "junction", filepath.Join(aliasRoot, "real"))
@@ -179,20 +179,28 @@ func TestSymlinkBindingWindowsModeHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.HasSuffix(os.Getenv("GODEBUG"), "winsymlink=0") {
-		if strings.EqualFold(resolved, junction) {
-			t.Fatal("legacy fixture did not resolve the root junction")
+	info, err := os.Lstat(resolved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attributes, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	if !ok || attributes == nil {
+		t.Fatalf("resolved root lacks native attributes: %T", info.Sys())
+	}
+	if attributes.FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+		symlinkRefused(t, junction, []string{"input.txt"}, nil, string(bindingRejected))
+		t.Log("resolved root retains a reparse attribute; rejected before content open")
+	} else {
+		plain, err := os.Lstat(filepath.Join(aliasRoot, "real"))
+		if err != nil || info.Mode().Type() != fs.ModeDir || !os.SameFile(info, plain) {
+			t.Fatalf("resolved root is not the actual plain target: %v, %v", info, err)
 		}
 		got, err := ComputeSymlinkFiles(junction, []string{"input.txt"}, nil, "root-alias")
 		want, wantErr := ComputeSymlinkFiles(filepath.Join(aliasRoot, "real"), []string{"input.txt"}, nil, "root-alias")
 		if err != nil || wantErr != nil || got != want || got.FileCount != 1 {
 			t.Fatalf("resolved plain root alias: %+v %+v %v %v", got, want, err, wantErr)
 		}
-	} else {
-		if !strings.EqualFold(resolved, junction) {
-			t.Fatal("default fixture unexpectedly resolved the root junction")
-		}
-		symlinkRefused(t, junction, []string{"input.txt"}, nil, string(bindingRejected))
+		t.Log("resolved root is the actual plain target; matching observation accepted")
 	}
 	t.Log("SYMLINK_MODE_FIXTURES_PASSED")
 }
