@@ -3,7 +3,7 @@
   "id": "NARU-072",
   "previous": "NARU-071",
   "base": "17518e1b8a4f80a0effb99e661d4a88c213c1812",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Bind selected symlinks to eligible regular target files",
     "profile": "code-v1",
@@ -53,6 +53,6 @@
       "Opt-in one-hop file observations only: no arbitrary link chains, directory links, nested-repository inputs, system-tool lookup, tool usage proof, remote context attestation, automatic recovery, new dependencies or toolchain changes. Bounds and namespace restrictions apply to all selected entries in this mode; each before/after/current observation has its own read budget and extra directory inspection cost. Stable-filesystem observations do not provide atomic snapshots, hostile-process containment, guaranteed syscall deadlines or A-to-B-to-A detection. Require actual predecessor and native evidence before closure; no desktop interaction or new release is part of this task."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "d357882f81feda784b2eeb721359cb15c9061b3d",
+  "evidence": "f7832378ff1011a5e2530a17aba2330bdf13e742faa6611c58f023de5d73239d"
 }
