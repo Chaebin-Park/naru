@@ -57,7 +57,35 @@
       "github.com/Chaebin-Park/naru/internal/relay/TestSymlinkBindingRelay",
       "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingOrdinaryDevicePrefix",
       "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingApprovalReinspection",
-      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries"
+      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherUnicode",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherRejectsInvalidUTF8",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/include",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/exclude"
     ],
     "linux": [
       "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBinding/git",
@@ -114,7 +142,35 @@
       "github.com/Chaebin-Park/naru/internal/relay/TestSymlinkBindingRelay",
       "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingOrdinaryDevicePrefix",
       "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingApprovalReinspection",
-      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries"
+      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherUnicode",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherRejectsInvalidUTF8",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/include",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/exclude"
     ],
     "windows": [
       "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBinding/git",
@@ -178,12 +234,74 @@
       "github.com/Chaebin-Park/naru/internal/relay/TestSymlinkBindingRelay",
       "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingOrdinaryDevicePrefix",
       "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingApprovalReinspection",
-      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries"
+      "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLIBoundaries",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherUnicode",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestMatcherRejectsInvalidUTF8",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/git/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/literal/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/star/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/question/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_zero_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/globstar_directories/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_unselected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingUnicodeExclusions/walk/regexp_punctuation/target_selected",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/include",
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingInvalidUTF8Patterns/exclude"
     ]
   },
-  "capability_only": [
-    "Windows actual 8.3 alias if generated",
-    "Unicode normalization alias if filesystem equates distinct spellings",
-    "macOS actual case alias when case-insensitive"
-  ]
+  "capability_only": {
+    "darwin": {
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_alias": [
+        "case-insensitive alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/normalization_alias": [
+        "normalization alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_sensitive": [
+        "case-sensitive distinct-name capability unavailable"
+      ]
+    },
+    "linux": {
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_alias": [
+        "case-insensitive alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/normalization_alias": [
+        "normalization alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_sensitive": [
+        "case-sensitive distinct-name capability unavailable"
+      ]
+    },
+    "windows": {
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_alias": [
+        "case-insensitive alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/normalization_alias": [
+        "normalization alias unavailable on this filesystem"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingCapabilities/case_sensitive": [
+        "case-sensitive distinct-name capability unavailable"
+      ],
+      "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkBindingWindowsShortNameCapability": [
+        "8\\.3 alias capability unavailable: .+",
+        "filesystem did not generate an 8\\.3 alias"
+      ]
+    }
+  }
 }
