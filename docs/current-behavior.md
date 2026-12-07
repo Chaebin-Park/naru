@@ -8,6 +8,8 @@ Terms: [glossary](glossary.md). Live agent evidence: [verification](verification
 
 The development version accepts per-check/surface `bind.symlinks: in-root-files`, alone or with public execution context. Selected links bind one eligible in-project regular target's bytes and executable metadata, including targets outside input globs. Default and env/platform-only hashing retain their existing contracts. Opted-in paths must satisfy exact entry spelling, plain-ancestor and portable-name rules; excluded/private targets, chains, nested repositories and unsupported types are rejected before content open. Fixed path, link and content-read bounds also apply to ordinary selected files.
 
+Input/exclusion globs now preserve literal UTF-8 spelling instead of re-encoding individual bytes. This corrects selection for Unicode patterns in both default and bound modes, including exclusion of indirect targets. Matching remains case-sensitive and performs no Unicode normalization; unchanged selections retain the existing default hash contract.
+
 Schema 2 uses `before-after-symlink-files-v1`. Before denial is durable `not-run`; after/current failures remain unsatisfied, starting policy and recovery precedence are preserved, and failed extractors publish no candidate. Baseline and policy consumers reobserve dependencies. Relay remains unavailable for any bound check. See [full rules and limits](context-binding.md#symlink-file-dependencies). NARU-072 requires its own native acceptance and predecessor evidence; historical platform results do not establish them.
 
 ## Owned Windows product execution (NARU-069)

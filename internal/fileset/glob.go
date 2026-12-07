@@ -60,7 +60,8 @@ func globToRegexp(p string) string {
 		case c == '?':
 			b.WriteString("[^/]")
 		default:
-			b.WriteString(regexp.QuoteMeta(string(c)))
+			// Preserve literal UTF-8 bytes for regexp compilation.
+			b.WriteString(regexp.QuoteMeta(p[i : i+1]))
 		}
 	}
 	b.WriteString("$")
