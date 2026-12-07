@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "id": "NARU-073",
+  "previous": "NARU-072",
+  "base": "a437cbfbdf2ef5ecab915400ddfc875e8f46babd",
+  "status": "active",
+  "plan": {
+    "title": "Bind explicitly declared project tool artifact files",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Strict tools schema on checks, surfaces and packs rejects invalid shapes, names, counts, nulls, aliases, duplicate keys and EqualFold collisions. Declarations contain 1–32 explicit root-relative file paths of at most 1024 UTF-8 bytes and 128 components.",
+        "test": "github.com/Chaebin-Park/naru/internal/config/TestToolArtifactBindingConfig"
+      },
+      {
+        "id": "AC-2",
+        "description": "Definitions remain pure and canonical when all other fingerprint inputs are unchanged. Preserve raw pack-byte invalidation, including tool declaration reordering in pack YAML. Omitted tools preserve default, environment/platform and symlink-only literal definition, salt and digest bytes; surface semantic identity stays independent of input observations.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestToolArtifactBindingCompatibility"
+      },
+      {
+        "id": "AC-3",
+        "description": "Explicit eligible regular artifacts outside input globs bind canonical path, complete bytes and executable-bit metadata under the new domain. Tool order is canonical when other fingerprint and observation inputs remain unchanged, artifacts are never executed, and selected-file counts/source remain unchanged.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestToolArtifactBinding"
+      },
+      {
+        "id": "AC-4",
+        "description": "Reapply exclusions to the full Git/walk inventory. Reject ignored-untracked, reserved, nested, aliased, redirecting, symlink and special-file tool paths before content open. Preserve exact native spelling and safe Unicode/invalid-pattern behavior.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestToolArtifactBindingRejections"
+      },
+      {
+        "id": "AC-5",
+        "description": "One 512MiB per-observation content budget and 256MiB per-file limit cover selected files, bound targets and tools, including repeated roles. Preflight, actual-byte overflow and stat/read/close failures return no digest.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestToolArtifactBindingBudget"
+      },
+      {
+        "id": "AC-6",
+        "description": "Tools-only keeps selected symlinks as normalized link text without target validation; explicit combined symlink mode binds eligible targets. Declared tool symlinks reject in either mode. Preserve path/link bounds and empty-input refusal.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestToolArtifactBindingSymlinkModes"
+      },
+      {
+        "id": "AC-7",
+        "description": "Use schema2 before-after-tool-files-v1 with strict finite reason, phase, digest and null constraints. Reject unknown or mismatched contracts and preserve prior policies.",
+        "test": "github.com/Chaebin-Park/naru/internal/receipt/TestToolArtifactBindingRecordValidation"
+      },
+      {
+        "id": "AC-8",
+        "description": "Both real check and extractor callers observe dependencies before and after execution. Persist before-denial before log operations, never launch on denial or failed storage, and retain no usable failed snapshot.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestToolArtifactBindingLifecycle"
+      },
+      {
+        "id": "AC-9",
+        "description": "Declaration transitions retain the starting policy and its finite reason rules. Cancellation, publication failure, incomplete execution and owner-lost recovery preserve precedence and cannot become pass.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestToolArtifactBindingTransitions"
+      },
+      {
+        "id": "AC-10",
+        "description": "Current status and fallback observations recheck tools, reject matching hashes under wrong policies and legacy fallback, preserve authority, and distinguish read-only restoration from sticky persisted denial.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestToolArtifactBindingConsumers"
+      },
+      {
+        "id": "AC-11",
+        "description": "Baseline inspection and approval reobserve artifacts, including mutation after preview, and leave authority unchanged on rejection.",
+        "test": "github.com/Chaebin-Park/naru/internal/baseline/TestToolArtifactBindingBaseline"
+      },
+      {
+        "id": "AC-12",
+        "description": "Policy inspection and approval reobserve tools while definitions remain pure; mutation after preview cannot replace authority.",
+        "test": "github.com/Chaebin-Park/naru/internal/policy/TestToolArtifactBindingPolicy"
+      },
+      {
+        "id": "AC-13",
+        "description": "Any bound relay remains rejected before export and around copying/submission and pending/accepted status, without authority replacement.",
+        "test": "github.com/Chaebin-Park/naru/internal/relay/TestToolArtifactBindingRelay"
+      },
+      {
+        "id": "AC-14",
+        "description": "Fresh CLI processes verify lifecycle, text/JSON/Markdown/Stop/pre-push parity, privacy, selection-only diagnostics, empty-selection refusal, root-relative workdir/pack behavior and unused-artifact behavior.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestToolArtifactBindingCLI"
+      },
+      {
+        "id": "AC-15",
+        "description": "Identified actual binaries from completed NARU-072 a437cbfbdf2ef5ecab915400ddfc875e8f46babd and the new implementation separately prove parser rejection, unsupported-policy/no-fallback with valid legacy bait, recognized-policy mismatch, compatible default/public/symlink controls and baseline/policy downgrade refusal.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestToolArtifactBindingPredecessor"
+      }
+    ],
+    "limitations": [
+      "Opt-in artifact freshness only; no PATH/PATHEXT resolution, version probe, executable discovery, actual-use proof, directory/tool symlink traversal, dependency addition, toolchain installation or release. Tools-only tightens selected-path acquisition while preserving link-text semantics. Eligible hard links are permitted; exclusions are namespace-based rather than inode-wide isolation. Stable-filesystem observations do not establish atomic snapshots, hostile-race containment, guaranteed syscall deadlines or A-to-B-to-A detection. Closure requires fresh complete analysis, all code-v1 checks, independent review, actual identified predecessor/new-binary evidence, and exact-source native Linux Go1.23.12/Go1.27.4 plus Windows Go1.23.12 required run/pass manifests without skips and separately executed capability reports. Preserve existing symlink and Windows launcher obligations. Windows terminal refusal is not approval-freshness proof. Keep English/Korean guides and directly affected behavior, record and verification documentation synchronized. Collect final native and actual-predecessor evidence after the implementation commit; corrections require fresh final-source evidence before verify and close. Native predecessor preparation and batches use the frozen finite manifest budgets."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
