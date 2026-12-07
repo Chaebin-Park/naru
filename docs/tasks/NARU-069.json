@@ -3,7 +3,7 @@
   "id": "NARU-069",
   "previous": "NARU-068",
   "base": "ce08ea08e0ca0225820ad89c5402821cc45a2762",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Activate Windows owned execution and truthful completion in both product callers",
     "profile": "code-v1",
@@ -48,6 +48,6 @@
       "Prerequisite: close W1 only after independent review and exact-source native 95-leaf/repetition acceptance. W2 activates both callers, record/status/CLI semantics, tests and documentation as one coherent commit boundary. Require all 102 expanded W2 native leaves and eight ten-repeat leaves, retained W1 evidence, actual predecessor-binary reason rejection and full code-v1 verification before closure. No new dependencies, platform expansion, automatic recovery, stale-PID cleanup, hostile-process containment, tool identity or user-desktop interaction. Keep paired user docs and Unreleased changes; historical receipts gain no new ownership guarantee. Arbitrarily delayed writers can delay joined API return, so native cleanup deadlines do not promise a universal total-return bound. Actual keyboard Ctrl-C remains unverified."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "834fddf6e83e70f2b30c9f041552eb32936cb8c4",
+  "evidence": "0e9d6fcb82dc04311bcae99de82ad8f155afa533819f023db0e1f788a9ac682a"
 }
