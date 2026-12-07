@@ -3,7 +3,7 @@
   "id": "NARU-070",
   "previous": "NARU-069",
   "base": "1f1156544d2bfb1194402d0d18afb983e04e4414",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Record verified Windows product integration evidence in synchronized public documentation",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Documentation only, after NARU-069 closure. No product code/test changes, no new release, no platform expansion, no raw/private evidence publication, no claim that all commercialization is complete or the earlier unexplained fixture result is fixed."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "73124067d1254b22df95b5660bf46fa82de9b314",
+  "evidence": "f24f83c91885318e1f3bb13211934d20736a06a909ce655fe4ff28aa28be1afa"
 }
