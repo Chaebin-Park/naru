@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "NARU-072",
+  "previous": "NARU-071",
+  "base": "17518e1b8a4f80a0effb99e661d4a88c213c1812",
+  "status": "active",
+  "plan": {
+    "title": "Bind selected symlinks to eligible regular target files",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Accept explicit bind.version1 symlinks: in-root-files on checks, surfaces and packs with strict YAML shape, names and alias rules. Preserve omitted-field and env/platform-only canonical definitions, policies and hash vectors. File counts remain selected entries, and empty inputs remain unsatisfied.",
+        "test": "github.com/Chaebin-Park/naru/internal/config/TestSymlinkBindingConfig"
+      },
+      {
+        "id": "AC-2",
+        "description": "Observe one-hop relative links to eligible regular files, including targets outside inputs. Bind link text, resolved relative target, content and executable-bit metadata under a distinct input domain; preserve source and selected-entry counts. Support matching space/Unicode spelling and resolved root aliases. Content, mode and retargeting changes invalidate evidence without changing the legacy Compute contract.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBinding"
+      },
+      {
+        "id": "AC-3",
+        "description": "Before content open, reject disallowed paths, aliases, chains, directories, special files, excluded/reserved/ignored/nested-repository targets and redirecting ancestors. Validate every selected and target path against portable component rules and exact directory-entry spelling; reject reserved-name case variants and Windows reparse attributes. Propagate I/O failures safely; enforce 256 links, 4096-byte/128-component paths, 256MiB per-file and 512MiB total observation read limits, including ordinary selected inputs. Actual bytes, read/close failures and disappearance must not yield partial evidence.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestSymlinkFileBindingRejections"
+      },
+      {
+        "id": "AC-4",
+        "description": "Use schema2 before-after-symlink-files-v1 for opted-in checks. Validate policy-specific context reasons and all phase/digest/null constraints; reject unsupported contracts and matching digests under the wrong policy. Preserve existing unbound/public-context contracts and recovery precedence.",
+        "test": "github.com/Chaebin-Park/naru/internal/receipt/TestSymlinkBindingRecordValidation"
+      },
+      {
+        "id": "AC-5",
+        "description": "Both real check and extractor callers enforce before/after observations and persist before-denial before log operations, with no launch on denial or failed storage. Starting policy survives declaration transitions; unsupported after-reasons map to definition_unreadable. Changed/unreadable inputs, cancellation, incomplete execution and recovery cannot become pass; failed extractors retain no candidate snapshot.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestSymlinkBindingLifecycle"
+      },
+      {
+        "id": "AC-6",
+        "description": "Current status, baseline and policy inspection/approval reobserve target dependencies and leave authority unchanged on rejection. Bound relay remains rejected before export and around artifact copying, including pending/accepted status. Preserve prior unbound/env compatibility, semantic surface identity, pure policy definitions and selection-only doctor/inputs behavior.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestSymlinkBindingConsumers"
+      },
+      {
+        "id": "AC-7",
+        "description": "Fresh CLI processes verify success, target mutation, safe rejection, durable denial and restoration requiring a rerun, with text/JSON/Markdown/Stop/pre-push parity. Bound-observation errors expose no raw target content or private absolute paths. Separately execute identified immediate predecessor and new binaries for parser rejection and old-readable config plus valid new-policy state/legacy bait; require unsupported_contract with no fallback or authority replacement, and new-binary wrong-policy rejection despite matching digests.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestSymlinkBindingCLI"
+      },
+      {
+        "id": "AC-8",
+        "description": "Retain literal default compatibility and complete fresh local code-v1 checks and analysis. Require exact-source native Linux minimum/current Go and Windows Go1.23.12 acceptance for real file links, junction/reparse and alias guards, space/Unicode paths, sharing denial and both callers, with explicit expected run/pass leaves and no required-case skips. Keep modeled attribute tests distinct from actual native evidence. Synchronize English/Korean README, context/record/behavior guides and Unreleased history with implemented limits and verified evidence.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestSymlinkBindingCompatibility"
+      }
+    ],
+    "limitations": [
+      "Opt-in one-hop file observations only: no arbitrary link chains, directory links, nested-repository inputs, system-tool lookup, tool usage proof, remote context attestation, automatic recovery, new dependencies or toolchain changes. Bounds and namespace restrictions apply to all selected entries in this mode; each before/after/current observation has its own read budget and extra directory inspection cost. Stable-filesystem observations do not provide atomic snapshots, hostile-process containment, guaranteed syscall deadlines or A-to-B-to-A detection. Require actual predecessor and native evidence before closure; no desktop interaction or new release is part of this task."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
