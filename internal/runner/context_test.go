@@ -172,8 +172,10 @@ func TestContextBindingExecutionTransitions(t *testing.T) {
 			t.Setenv("BUILD_MODE", "dev")
 			root, _ := stateProject(t, "true")
 			cfg := contextConfig(t, root, "true", tc.before)
+			var completion commandResult
 			out, err := stateRun(root, cfg, Options{runCommand: func(ctx context.Context, spec commandSpec) commandResult {
 				result := runCommand(ctx, spec)
+				completion = result
 				if result.err != nil {
 					return result
 				}
@@ -188,8 +190,9 @@ func TestContextBindingExecutionTransitions(t *testing.T) {
 				t.Fatalf("execution: %v", err)
 			}
 			r, err := receipt.NewStateStore(root).Current("c")
-			if err != nil || r.Validate("c") != nil || r.Inputs.Policy != tc.policy || r.Inputs.Validity != tc.validity || r.Inputs.Reason == nil || *r.Inputs.Reason != tc.reason || *r.Execution.Result != receipt.ResultPass {
-				t.Fatalf("transition: %+v %v", r, err)
+			if err != nil || r == nil || r.Validate("c") != nil || r.Inputs.Policy != tc.policy || r.Inputs.Validity != tc.validity || r.Inputs.Reason == nil || *r.Inputs.Reason != tc.reason || *r.Execution.Result != receipt.ResultPass {
+				data, marshalErr := json.Marshal(r)
+				t.Fatalf("transition: %s read=%v encode=%v completion=%+v tail=%q", data, err, marshalErr, completion, out.Tail)
 			}
 		})
 	}
