@@ -155,6 +155,9 @@ jobs:
         with:
           go-version: '1.23.12'
           cache: false
+      - name: Verify bounded identity publication under native file sharing
+        shell: bash
+        run: go test -count=1 -timeout=1m -v ./internal/cli -run '^TestWindowsOwnershipPublicationRead$'
       - name: Accept both owned product callers and predecessor rejection
         shell: pwsh
         run: |

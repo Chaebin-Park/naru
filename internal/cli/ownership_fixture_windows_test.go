@@ -107,20 +107,30 @@ func ownershipDead(h syscall.Handle, deadline time.Time) error {
 	}
 	return nil
 }
-func ownershipWitness(t *testing.T, root, role string) syscall.Handle {
-	t.Helper()
-	deadline := time.Now().Add(ownershipObserve)
+func ownershipReadIdentity(read func() ([]byte, error), deadline time.Time) (ownershipIdentity, error) {
 	var id ownershipIdentity
 	for {
-		data, err := os.ReadFile(filepath.Join(root, role+".json")) // #nosec G304 G703 -- Fixed role identity witness in the test-owned temporary root.
+		data, err := read()
 		if err == nil {
-			ownershipCheck(t, json.Unmarshal(data, &id))
-			break
+			err = json.Unmarshal(data, &id)
+			return id, err
 		}
-		if !errors.Is(err, os.ErrNotExist) || time.Now().After(deadline) {
-			t.Fatalf("fixture readiness %s: %v", role, err)
+		// Match the existing Job List fixture: publication sharing/lock errors
+		// are pending, never identity evidence. Keep the original deadline.
+		pending := errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.Errno(32)) || errors.Is(err, syscall.Errno(33))
+		if !pending || !time.Now().Before(deadline) {
+			return id, err
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+func ownershipWitness(t *testing.T, root, role string) syscall.Handle {
+	t.Helper()
+	id, err := ownershipReadIdentity(func() ([]byte, error) {
+		return os.ReadFile(filepath.Join(root, role+".json")) // #nosec G304 G703 -- Fixed role identity witness in the test-owned temporary root.
+	}, time.Now().Add(ownershipObserve))
+	if err != nil {
+		t.Fatalf("fixture readiness %s: %v", role, err)
 	}
 	if id.Role != role || id.PID <= 1 || time.Until(time.Unix(0, id.Deadline)) < 30*time.Second {
 		t.Fatalf("unprotected fixture identity: %+v", id)

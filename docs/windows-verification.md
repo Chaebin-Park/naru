@@ -190,6 +190,13 @@ Reason-rejection tests first establish readable ordinary and legacy evidence,
 then require invalid-reason rejection without fallback and successful current
 retry without moving authority. Policy rejection cannot substitute for this test.
 
+CLI identity witnesses treat missing files and native sharing/lock violations as
+pending within their original deadline. Permission failures and malformed JSON
+still fail immediately. A separate native regression holds an exclusive file
+handle, verifies deadline expiry, then releases it after observing the sharing
+error and requires a successful read. It does not relax process identity or
+cleanup assertions or change the frozen product obligations.
+
 Generated console cancellation runs through the Windows API in an isolated test
 console on the remote runner. It does not interact with the user's desktop and
 does not prove actual keyboard Ctrl-C. Cross-vet, host tests and W1 results alone
