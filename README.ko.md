@@ -72,8 +72,9 @@ naru status
 Job Object 소유권 관리에 연결합니다. 셸이 종료되었더라도 남은 프로세스,
 입출력 실패 또는 불확실한 정리 상태가 있으면 검증 통과로 인정하지 않습니다.
 실제 키보드 Ctrl-C는 미검증이며 위 v0.3.0 지원표는 그대로 적용됩니다.
-제품 연결의 완료에는 이전 실행기 시험 395회 외에 해당 소스의 별도 Windows
-실행 검증이 필요합니다.
+2026-12-07 소스 `834fddf`에서 실제 Windows 제품 사례 102개와 추가 반복 80회,
+기존 실행기 395회를 누락·실패·skip 없이 통과했습니다.
+[검증한 소스와 범위](docs/windows-verification.md#verified-w2-snapshot--2026-12-07).
 [완료 판정과 복구](docs/windows-launcher.md#product-integration-w2) ·
 [검증 완료 조건](docs/windows-verification.md#windows-product-acceptance-w2)
 

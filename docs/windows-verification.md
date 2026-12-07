@@ -212,3 +212,47 @@ $env:GOTOOLCHAIN = 'local'
 python -B -m unittest discover -s scripts -p test_windows_product_manifest.py
 python -B scripts/windows_product_manifest.py run --output-dir "$env:TEMP/windows-product-w2"
 ```
+
+## Verified W2 snapshot — 2026-12-07
+
+Accepted implementation: `834fddf6e83e70f2b30c9f041552eb32936cb8c4`, tree
+`05eb99524f678ba8625d7d3d7a6cf9a0cce86f0c`.
+The [Windows run](https://github.com/Chaebin-Park/naru/actions/runs/47738963111)
+passed both product and retained-launcher jobs on native Windows amd64
+Go 1.23.12. The same source passed
+[Linux verification](https://github.com/Chaebin-Park/naru/actions/runs/47738962984)
+and [Web CI](https://github.com/Chaebin-Park/naru/actions/runs/47738963065).
+The full local task gate also passed; [NARU-069](tasks/NARU-069.json) records
+the accepted implementation separately from its completion metadata.
+
+| Product batch | Leaf executions | Test run/pass pairs |
+| --- | ---: | ---: |
+| Runner | 81 | 86 |
+| Record validation | 7 | 8 |
+| Fresh CLI | 14 | 16 |
+| Eight runner cases, ten repetitions each | 80 | 110 |
+| Total | 182 | 220 |
+
+Independent counting of the retained raw events confirmed every frozen name
+and invocation, with zero missing cases, skips or failures. The same-source W1
+batches also passed all 395 leaf executions and 444 run/pass pairs. The run
+retains source/toolchain metadata, expanded obligations, predecessor build
+identity and raw events in its `windows-product-w2-834fddf...` and
+`windows-launcher-w1-834fddf...` artifacts. Actual predecessor-binary rejection,
+fresh retry and generated console delivery are included in the product cases.
+
+The first W2 attempt at `7b5e4a5` passed the runner and record batches but failed
+three CLI identity reads with native sharing violations. The bounded fixture
+retry repair at `ad151cb` then failed its new exclusive-file preflight twice:
+the read unexpectedly succeeded. That earlier result remains unexplained.
+The accepted snapshot adds raw read/file-handle diagnostics and runs both
+sharing regressions on one worker under PowerShell. Its raw events show the
+expected sharing error, deadline rejection and successful release/retry;
+permission and malformed-data assertions also passed. No assertion, required
+case or production cleanup budget was relaxed. This is observed acceptance
+of the recorded snapshot, not a claim to have explained every earlier failure.
+
+The five-second native cleanup contracts and remaining limits above still
+apply. Actual keyboard Ctrl-C, the full Windows test suite, expanded platform
+support and a new release are not established by this result. Published
+v0.3.0 retains its existing support scope.

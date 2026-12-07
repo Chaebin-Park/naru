@@ -8,6 +8,11 @@ and the earlier Job Object experiment do not constitute native acceptance.
 
 ## Product integration (W2)
 
+The [verified 2026-12-07 snapshot](windows-verification.md#verified-w2-snapshot--2026-12-07)
+at `834fddf` passed all 182 product and 395 retained launcher executions on
+native Windows amd64 Go 1.23.12. This evidence belongs to that source;
+later documentation or task-metadata commits do not change its identity.
+
 Both callers provide the captured environment, resolved shell path, workdir,
 arguments and finite stdin to the owned launcher. There is no `exec.Cmd.Run`
 fallback on Windows amd64. Other platforms retain their existing process

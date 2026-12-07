@@ -34,7 +34,7 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 - Activate creation-time Job Object ownership for both Windows amd64 checks and extractors. Separate command result, process completion and cleanup certainty; confirmed cleanup permits retry after a durable terminal result, while uncertain ownership still requires manual recovery. Schema 2 accepts `process_incomplete` only with unreadable inputs and no after digest. Older binaries reject this new reason; existing records gain no ownership guarantee.
 
-- Record exact-source native acceptance of the preparatory Windows launcher and retain its evidence alongside separate product acceptance requirements. Published v0.3.0 support remains unchanged.
+- Record exact-source native acceptance of both Windows product callers: 102 mandatory cases and 80 repeated executions, alongside 395 retained launcher executions. Preserve failed-attempt history and distinguish generated console events from unverified keyboard Ctrl-C. Published v0.3.0 support remains unchanged.
 
 - Align English and Korean platform/agent support matrices with the published v0.3.0 evidence and distinguish historical measurements from current support claims.
 

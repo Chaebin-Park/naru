@@ -72,8 +72,9 @@ The development version connects both Windows amd64 checks and extractors to
 creation-time Job Object ownership. A shell exit alone cannot establish completion:
 remaining processes, transport failures and cleanup uncertainty prevent verified
 success. Actual keyboard Ctrl-C remains unverified; the v0.3.0 support table above
-is unchanged. Product acceptance requires its own exact-source native tests in
-addition to the earlier 395 launcher executions.
+is unchanged. On 2026-12-07, source `834fddf` passed 102 native product cases
+and 80 repeated executions, plus 395 retained launcher executions, with no
+skips or failures. [Verified source and limits](docs/windows-verification.md#verified-w2-snapshot--2026-12-07).
 [Completion and recovery contract](docs/windows-launcher.md#product-integration-w2) ·
 [Acceptance requirements](docs/windows-verification.md#windows-product-acceptance-w2)
 
