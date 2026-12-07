@@ -18,6 +18,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Fixed
 
+- Reject Git-entry inspection errors instead of silently omitting unreadable inputs and allowing a check to pass on the remaining files. Genuine deletion remains part of normal input change detection; listing errors block before input/exclude filtering.
+
 - Preserve caller cancellation through final input observation and log finalization. Failed publication retains running authority and reports the storage error without claiming durable cancellation.
 
 - Preserve manual-recovery guidance for abandoned running and terminal `owner_lost` records when context bindings change; rerunning cannot bypass that recovery requirement.

@@ -138,7 +138,10 @@ func gitList(root string) ([]string, error) {
 		p = strings.TrimSuffix(p, "/")
 		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
 		if err != nil {
-			continue // tracked but deleted: absence is reflected in the hash
+			if errors.Is(err, fs.ErrNotExist) {
+				continue // tracked but deleted: absence is reflected in the hash
+			}
+			return nil, fmt.Errorf("inspect Git input %q: %w", p, err)
 		}
 		if info.IsDir() {
 			// Submodule (gitlink) or untracked nested repository: hash its contents.
