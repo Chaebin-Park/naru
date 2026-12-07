@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "NARU-071",
+  "previous": "NARU-070",
+  "base": "2317392532030b199768ce5dccaaacfb94b37283",
+  "status": "active",
+  "plan": {
+    "title": "Reject unreadable Git entries instead of silently omitting inputs",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "A real tracked input beneath a cyclic symlink ancestor must make Git listing, selection and hashing fail with the non-absence inspection error, never a usable digest. Reproduce the existing false pass before the fix. Inspection errors remain fatal before include/exclude filtering.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestGitListRejectsInspectionErrors"
+      },
+      {
+        "id": "AC-2",
+        "description": "Genuinely deleted tracked leaves and deleted parent directories remain valid absence. Remaining inputs are selected and deletion changes the digest/count without an inspection failure.",
+        "test": "github.com/Chaebin-Park/naru/internal/fileset/TestGitListPreservesDeletedEntries"
+      },
+      {
+        "id": "AC-3",
+        "description": "Fresh CLI processes establish a real prior successful check, then reject the unreadable indexed input through inputs, check, status, Stop and pre-push. Failed check does not invoke the configured command or replace the previous execution record. Restoring inputs permits successful verification again. Synthetic fixture operations must not push.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIRejectsGitInspectionErrors"
+      },
+      {
+        "id": "AC-4",
+        "description": "Preserve literal unbound definition and digest compatibility, ordinary listing behavior, receipt and configuration contracts. Synchronize English/Korean user guidance, Unreleased history and the behavior baseline for listing-wide inspection errors; do not claim symlink target-content binding.",
+        "test": "github.com/Chaebin-Park/naru/internal/observation/TestUnboundCompatibility"
+      }
+    ],
+    "limitations": [
+      "This changes non-absence Lstat error handling only. Symlink target contents, atomic filesystem snapshots, hostile-process confinement and tool identity remain outside scope. Real cyclic-link regression must run on macOS/Linux; Windows may skip the fixture when symlink privileges are unavailable, which does not establish native Windows coverage of that case. Existing cross-platform and native CI checks remain regression guards. No dependency, toolchain, release or desktop changes."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
