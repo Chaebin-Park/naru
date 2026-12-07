@@ -150,7 +150,7 @@ The [W1 contract](windows-launcher.md) and
 families, 95 mandatory leaves, four ten-run repetition batches and warmed
 32-round churn. The workflow retains raw native events and rejects missing,
 duplicate, inconsistent, skipped or failed cases and nonzero exits. Existing
-Windows product behavior remains conservative until a later atomic activation.
+Windows product behavior remained conservative at this preparatory snapshot.
 Implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce` subsequently passed
 [Windows run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520)
 on Go 1.23.12 windows/amd64. Independent counting confirmed all five batches:
@@ -159,3 +159,49 @@ and zero skips/failures. After 32 fixed warmup rounds, 32 measured rounds kept
 handles at 114 and goroutines at two. See the [verified W1 snapshot](windows-launcher.md#verified-w1-snapshot--2026-12-01)
 for source identity, failed-run history and review limits. This is acceptance
 of the unwired launcher, not product activation or keyboard Ctrl-C evidence.
+
+## Windows product acceptance (W2)
+
+NARU-069 connects both product callers to the owned launcher. Its acceptance is
+separate from the historical W1 result above. The
+[public manifest](../scripts/windows-product-w2-manifest.json) freezes eight
+families and 102 leaves: 81 runner, seven record-validation and 14 CLI cases.
+Eight runner leaves repeat ten times, requiring 182 total leaf executions and
+220 top-level/leaf run-pass pairs. No required case may skip. The existing W1
+ordinary and repetition batches remain required on the same source.
+
+The [product validator](../scripts/windows_product_manifest.py) runs four batches:
+ordinary runner, receipt and CLI packages, then repeated runner cases. It checks
+clean source commit/tree before and after each batch, actual Windows amd64
+Go 1.23.12, exact names and per-invocation event counts, nonzero exits and malformed
+or incomplete output. It removes stale success before a run and retains raw
+events and failure details. Synthetic Python validator tests do not constitute
+native acceptance. Finite execution budgets are derived from the manifest;
+the workflow timeout is an outer failure bound, not an expected runtime.
+
+Tests exercise actual check/extractor callers, retained process handles,
+operation-level failures, finite observation barriers and unchanged five-second
+natural-drain/cleanup budgets. Descendants that close output still count. Fresh
+CLI processes cover retry, preserved history, exclusion, abandoned controllers,
+Stop and pre-push. The predecessor is built from pinned ancestor
+`ce08ea08e0ca0225820ad89c5402821cc45a2762`; its source/tree, binary digest and build
+metadata are retained, and the binary digest is checked throughout the run.
+Reason-rejection tests first establish readable ordinary and legacy evidence,
+then require invalid-reason rejection without fallback and successful current
+retry without moving authority. Policy rejection cannot substitute for this test.
+
+Generated console cancellation runs through the Windows API in an isolated test
+console on the remote runner. It does not interact with the user's desktop and
+does not prove actual keyboard Ctrl-C. Cross-vet, host tests and W1 results alone
+cannot close W2: [NARU-069](tasks/NARU-069.json) requires exact-source native
+results, independent event counting, predecessor/new-binary evidence and the
+full task gate. Completion records and source-linked CI artifacts determine
+which implementation was accepted; published v0.3.0 support remains unchanged.
+
+Run only with the approved native toolchain and a clean committed checkout:
+
+```powershell
+$env:GOTOOLCHAIN = 'local'
+python -B -m unittest discover -s scripts -p test_windows_product_manifest.py
+python -B scripts/windows_product_manifest.py run --output-dir "$env:TEMP/windows-product-w2"
+```

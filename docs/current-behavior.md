@@ -4,13 +4,33 @@ This document preserves the NARU-006 baseline from 2026-11-04 and dated addition
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 
-## Unwired native Windows launcher (NARU-067 preparation)
+## Owned Windows product execution (NARU-069)
 
-An internal Windows amd64 launcher now implements creation-time Job List
+The development version connects both checks and extractors on Windows amd64
+to the creation-time-owned launcher, without an uncontained fallback. Actual
+exit status, transport errors, natural completion and cleanup certainty stay
+separate. A five-second natural drain with remaining members records
+`process_incomplete`; confirmed disposal permits retry but cannot restore verified
+success. Uncertain disposal retains `owner_lost` and manual recovery. Incomplete
+or uncertain execution skips after-input observation.
+
+Both callers sample parent cancellation after observation and finalization,
+immediately before publication, including when observation fails. Cancellation
+after publication does not rewrite history. Failed output/log/state finalization
+cannot publish success or claim durable cancellation. Public-context capture and
+historical recovery requirements remain in force. See the
+[product contract](windows-launcher.md#product-integration-w2) and
+[mandatory native acceptance](windows-verification.md#windows-product-acceptance-w2).
+The NARU-069 task gate and exact-source native evidence govern completion;
+the older platform results below do not certify this integration.
+
+## Native Windows launcher (NARU-067 preparation)
+
+NARU-067 introduced an internal Windows amd64 launcher with creation-time Job List
 ownership, explicit standard-handle transport, separate natural-drain and
-cleanup deadlines, and independent completion facts. It remains unwired to
-both checks and extractors. Existing product behavior, public-context capture,
-receipt reasons and recovery policy are unchanged. Its 95-leaf native acceptance
+cleanup deadlines, and independent completion facts. At that snapshot it was
+unwired to both checks and extractors, leaving product behavior unchanged.
+Its 95-leaf native acceptance
 and counted repetitions passed on exact implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce`
 with Windows Go 1.23.12: 395 leaf executions across five batches, zero skips or
 failures. Cross-vet is not runtime evidence. See the [launcher contract and verified snapshot](windows-launcher.md).

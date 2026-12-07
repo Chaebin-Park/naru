@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -89,7 +88,7 @@ func TestContextBindingLaunchSnapshot(t *testing.T) {
 					}
 					binding = `{version: 1, env: [{name: SYSTEMROOT, mode: public-value, values: ["", later], allow_absent: true}]}`
 				}
-				run := func(cmd *exec.Cmd) error {
+				run := func(ctx context.Context, spec commandSpec) commandResult {
 					switch scenario {
 					case "changed":
 						t.Setenv("BUILD_MODE", "prod")
@@ -98,7 +97,7 @@ func TestContextBindingLaunchSnapshot(t *testing.T) {
 					case "systemroot":
 						t.Setenv("SYSTEMROOT", "later")
 					}
-					return cmd.Run()
+					return runCommand(ctx, spec)
 				}
 				if launcher == "check" {
 					cfg := contextConfig(t, root, contextChildCommand(), binding)
@@ -173,16 +172,17 @@ func TestContextBindingExecutionTransitions(t *testing.T) {
 			t.Setenv("BUILD_MODE", "dev")
 			root, _ := stateProject(t, "true")
 			cfg := contextConfig(t, root, "true", tc.before)
-			out, err := stateRun(root, cfg, Options{runCommand: func(cmd *exec.Cmd) error {
-				if err := cmd.Run(); err != nil {
-					return err
+			out, err := stateRun(root, cfg, Options{runCommand: func(ctx context.Context, spec commandSpec) commandResult {
+				result := runCommand(ctx, spec)
+				if result.err != nil {
+					return result
 				}
 				stateConfig(t, root, "true")
 				if tc.after != "" {
 					stateWrite(t, root, ".naru/config.yaml", string(observationRead(t, root, ".naru/config.yaml"))+"    bind: "+tc.after+"\n")
 				}
 				t.Setenv("BUILD_MODE", tc.value)
-				return nil
+				return result
 			}})
 			if err != nil || out.Record == nil {
 				t.Fatalf("execution: %v", err)
@@ -223,7 +223,10 @@ func TestContextBindingDenialPublication(t *testing.T) {
 				}
 				stateWrite(t, root, ".naru/logs", "blocked")
 			}
-			out, err := runWithLog(root, cfg, "c", Options{Stream: &stream, runCommand: func(*exec.Cmd) error { t.Fatal("denied command launched"); return nil }}, func(path string) (logSink, error) {
+			out, err := runWithLog(root, cfg, "c", Options{Stream: &stream, runCommand: func(context.Context, commandSpec) commandResult {
+				t.Fatal("denied command launched")
+				return commandResult{}
+			}}, func(path string) (logSink, error) {
 				opened = true
 				r, e := receipt.NewStateStore(root).Current("c")
 				if e != nil || r == nil || r.RunID == first.Record.RunID || r.Execution.Result == nil || *r.Execution.Result != receipt.ResultNotRun {
@@ -232,7 +235,7 @@ func TestContextBindingDenialPublication(t *testing.T) {
 				if failure == "open" {
 					return nil, errLog
 				}
-				f, e := os.Create(path) // #nosec G304 -- Generated log path under a test-owned temporary project.
+				f, e := os.Create(path) // #nosec G304 G703 -- Runner-generated log path within this test-owned temporary project.
 				if e != nil {
 					return nil, e
 				}
@@ -272,7 +275,10 @@ func TestContextBindingDenialPublication(t *testing.T) {
 			old := observationRead(t, root, ".naru/state/checks/c.json")
 			stateWrite(t, root, ".naru/state/history", "block archive directory")
 			t.Setenv("BUILD_MODE", value)
-			if _, err := stateRun(root, cfg, Options{runCommand: func(*exec.Cmd) error { t.Fatal("launched despite failed publication"); return nil }}); err == nil {
+			if _, err := stateRun(root, cfg, Options{runCommand: func(context.Context, commandSpec) commandResult {
+				t.Fatal("launched despite failed publication")
+				return commandResult{}
+			}}); err == nil {
 				t.Fatal("storage failure ignored")
 			}
 			if !bytes.Equal(old, observationRead(t, root, ".naru/state/checks/c.json")) || string(observationRead(t, root, "invoked")) != "ran" {

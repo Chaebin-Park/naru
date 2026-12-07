@@ -30,7 +30,7 @@ func run(t *testing.T, dir, stdin string, args ...string) result {
 func write(t *testing.T, root, rel, content string) {
 	t.Helper()
 	p := filepath.Join(root, filepath.FromSlash(rel))
-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil { // #nosec G703 -- Test callers supply fixture-relative paths in a test-owned directory; no external input.
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(p, []byte(content), 0o600); err != nil { // #nosec G703 -- Test callers supply fixture-relative paths in a test-owned directory; no external input.

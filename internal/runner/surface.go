@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/Chaebin-Park/naru/internal/baseline"
@@ -23,10 +22,25 @@ var ErrSurfaceOutput = errors.New("extractor stdout exceeds 1 MiB")
 // Extract publishes a candidate only after successful execution and matching
 // before/after inputs. It never writes an approved baseline.
 func Extract(root, name string, parent context.Context) (snapshot *surface.Snapshot, retErr error) {
-	return extractWithRun(root, name, parent, (*exec.Cmd).Run)
+	return extractWithOptions(root, name, parent, extractOptions{})
 }
 
-func extractWithRun(root, name string, parent context.Context, run func(*exec.Cmd) error) (snapshot *surface.Snapshot, retErr error) {
+type surfaceStore interface {
+	Current(string) (*baseline.State, error)
+	Put(baseline.State) error
+}
+
+type extractOptions struct {
+	run          commandRunner
+	observeAfter func(func() error) error
+	store        surfaceStore
+}
+
+func extractWithRun(root, name string, parent context.Context, run commandRunner) (*surface.Snapshot, error) {
+	return extractWithOptions(root, name, parent, extractOptions{run: run})
+}
+
+func extractWithOptions(root, name string, parent context.Context, opt extractOptions) (snapshot *surface.Snapshot, retErr error) {
 	if parent == nil {
 		parent = context.Background()
 	}
@@ -47,7 +61,10 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	if !ok {
 		return nil, fmt.Errorf("unknown surface %q", name)
 	}
-	store := baseline.Store{Root: root}
+	var store surfaceStore = baseline.Store{Root: root}
+	if opt.store != nil {
+		store = opt.store
+	}
 	old, err := store.Current(name)
 	if err != nil {
 		return nil, err
@@ -62,15 +79,30 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	if err := store.Put(state); err != nil {
 		return nil, err
 	}
-	fail := func(reason string, cause error) (*surface.Snapshot, error) {
-		state.Phase = "failed"
-		state.Reason = reason
-		state.Snapshot = nil
-		if reason == "owner_lost" {
-			state.Phase = "recovery"
+	finish := func(reason string, cause error, recovery bool, candidate *surface.Snapshot) (*surface.Snapshot, error) {
+		// This is the final decision boundary, also for failed observations.
+		// Do not call user code or observe inputs before the state-write attempt.
+		if parentErr := parent.Err(); parentErr != nil {
+			reason = "cancelled"
+			cause = errors.Join(cause, ErrInterrupted, parentErr)
 		}
-		return nil, errors.Join(fmt.Errorf("%w: %w", surface.ErrExtraction, cause), store.Put(state))
+		state.Phase, state.Reason, state.Snapshot = "ready", "", candidate
+		if reason != "" {
+			state.Phase, state.Reason, state.Snapshot = "failed", reason, nil
+		}
+		if recovery {
+			state.Phase, state.Reason, state.Snapshot = "recovery", "owner_lost", nil
+		}
+		writeErr := store.Put(state)
+		if writeErr != nil {
+			return nil, errors.Join(ErrPublication, writeErr, cause)
+		}
+		if reason != "" || recovery {
+			return nil, errors.Join(surface.ErrExtraction, cause)
+		}
+		return candidate, nil
 	}
+	fail := func(reason string, cause error) (*surface.Snapshot, error) { return finish(reason, cause, false, nil) }
 	if missing := environment.Inspect(def.Requires); missing != nil {
 		return fail(missing.Reason, errors.New(missing.Message()))
 	}
@@ -95,14 +127,16 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	if err != nil {
 		return fail("request_invalid", err)
 	}
-	ctx, cancel := context.WithTimeout(parent, def.TimeoutDuration())
+	deadlineCtx, deadlineCancel := context.WithTimeout(parent, def.TimeoutDuration())
+	defer deadlineCancel()
+	ctx, cancel := context.WithCancel(deadlineCtx)
 	defer cancel()
 	stdout := limitedOutput{limit: surface.MaxOutputBytes, cancel: cancel}
 	stderr := tailBuffer{}
 	cmd := exec.CommandContext(ctx, "sh", "-c", def.Run) // #nosec G204 -- Explicit trusted project extractor command, same shell boundary as checks.
 	cmd.Dir = filepath.Join(root, filepath.FromSlash(def.Workdir))
 	if captured != nil {
-		cmd.Env = captured.Env
+		cmd.Env = append([]string(nil), captured.Env...)
 	} else {
 		cmd.Env = os.Environ()
 	}
@@ -111,55 +145,60 @@ func extractWithRun(root, name string, parent context.Context, run func(*exec.Cm
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	cmd.WaitDelay = waitDelay
-	setProcessGroup(cmd)
-	runErr := run(cmd)
-	if processGroupUnresolved(cmd) || errors.Is(runErr, exec.ErrWaitDelay) || (runtime.GOOS == "windows" && ctx.Err() != nil) {
-		cause := errors.Join(ErrRecovery, runErr)
-		if parent.Err() != nil {
-			cause = errors.Join(cause, ErrInterrupted)
-		}
-		return fail("owner_lost", cause)
+	run := opt.run
+	if run == nil {
+		run = runCommand
 	}
-	if parent.Err() != nil {
-		return fail("cancelled", ErrInterrupted)
-	}
-	if stdout.exceeded {
-		return fail("output_limit", ErrSurfaceOutput)
-	}
-	if ctx.Err() != nil {
-		return fail("timeout", ctx.Err())
-	}
-	if runErr != nil {
-		return fail("extractor_failed", fmt.Errorf("extractor: %w; %s", runErr, stderr.String()))
+	completion := run(ctx, commandSpec{cmd: cmd, stdin: stdin})
+	timedOut := deadlineCtx.Err() == context.DeadlineExceeded
+	cancel()
+	deadlineCancel()
+	d := decideCompletion(completion, parent.Err(), stdout.exceeded, timedOut)
+	if d.surfaceReason != "" || d.inputReason == "owner_lost" {
+		return finish(d.surfaceReason, errors.Join(d.err, stderrError(stderr.String())), d.inputReason == "owner_lost", nil)
 	}
 	snapshot, err = surface.Build(request, stdout.Bytes(), nil)
 	if err != nil {
 		return fail("output_invalid", err)
 	}
-	afterCfg, err := config.Load(root)
-	if err != nil {
-		return fail("definition_unreadable", err)
+	reason := ""
+	observe := func() error {
+		afterCfg, err := config.Load(root)
+		if err != nil {
+			reason = "definition_unreadable"
+			return err
+		}
+		if _, ok := afterCfg.Surfaces[name]; !ok {
+			reason = "definition_changed"
+			return baseline.ErrStale
+		}
+		after, err := observation.Surface(root, afterCfg, name, nil)
+		if err != nil {
+			reason = "input_error"
+			return err
+		}
+		if before.Hash != after.Hash || before.FileCount != after.FileCount {
+			reason = "input_changed"
+			return baseline.ErrStale
+		}
+		return nil
 	}
-	_, ok = afterCfg.Surfaces[name]
-	if !ok {
-		return fail("definition_changed", baseline.ErrStale)
+	if opt.observeAfter != nil {
+		err = opt.observeAfter(observe)
+	} else {
+		err = observe()
 	}
-	after, err := observation.Surface(root, afterCfg, name, nil)
-	if err != nil {
-		return fail("input_error", err)
+	if err != nil && reason == "" {
+		reason = "input_error"
 	}
-	if before.Hash != after.Hash || before.FileCount != after.FileCount {
-		return fail("input_changed", baseline.ErrStale)
+	return finish(reason, err, false, snapshot)
+}
+
+func stderrError(text string) error {
+	if text == "" {
+		return nil
 	}
-	if parent.Err() != nil {
-		return fail("cancelled", ErrInterrupted)
-	}
-	state.Phase = "ready"
-	state.Snapshot = snapshot
-	if err := store.Put(state); err != nil {
-		return nil, err
-	}
-	return snapshot, nil
+	return fmt.Errorf("extractor stderr: %s", text)
 }
 
 type limitedOutput struct {

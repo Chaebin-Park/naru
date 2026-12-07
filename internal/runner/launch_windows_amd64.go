@@ -16,7 +16,7 @@ import (
 	"unsafe"
 )
 
-// W1 is preparatory: neither product caller invokes this operation yet.
+// Both product callers use this creation-time-owned launcher.
 // Env is an explicit captured child environment, not a nil/ambient fallback.
 // Nil Stdin means NUL; nonnil Stdin supplies a finite request followed by EOF.
 type shellLaunchSpec struct {

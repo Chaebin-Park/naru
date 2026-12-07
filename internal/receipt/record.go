@@ -177,7 +177,7 @@ func (r Record) Validate(check string) error {
 			return bad("unreadable inputs")
 		}
 		switch *i.Reason {
-		case "input_read_failed", "definition_unreadable", "empty_inputs", "owner_lost":
+		case "input_read_failed", "definition_unreadable", "empty_inputs", "owner_lost", "process_incomplete":
 		default:
 			if i.Policy != PublicContextPolicy || !contextReason(*i.Reason) {
 				return bad("input reason")

@@ -166,6 +166,9 @@ func evaluateCheck(root string, cfg *config.Config, name string, now time.Time) 
 	case receipt.InputsChanged:
 		return set(InputChanged, *r.Inputs.Reason, "inputs changed while the check ran; rerun the check")
 	case receipt.InputsUnreadable:
+		if *r.Inputs.Reason == "process_incomplete" {
+			return set(InputError, "process_incomplete", "owned processes did not finish within 5s after shell exit; make the command wait for its children and rerun")
+		}
 		return set(InputError, *r.Inputs.Reason, "execution inputs could not be verified")
 	}
 	if r.Inputs.After.Hash != d.Hash || r.Inputs.After.FileCount != d.FileCount {

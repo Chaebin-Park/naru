@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"time"
 
 	"github.com/Chaebin-Park/naru/internal/config"
@@ -146,12 +145,12 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 			return Outcome{}, fmt.Errorf("%s: %w", operation, err)
 		}
 	}
-	if info, err := os.Lstat(filepath.Dir(logPath)); err == nil && !info.IsDir() {
+	if info, err := os.Lstat(filepath.Dir(logPath)); err == nil && !info.IsDir() { // #nosec G703 -- Fixed logs directory under the canonical caller-selected project; nonplain runtime parents are rejected.
 		return Outcome{}, errors.New("log directory is not a plain directory")
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return Outcome{}, err
 	}
-	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil { // #nosec G703 -- Fixed logs directory under the canonical caller-selected project; not an external path-confinement API.
 		return Outcome{}, err
 	}
 	logFile, err := openLog(logPath)
@@ -195,10 +194,10 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	out := &checkedOutput{Writer: io.MultiWriter(writers...)}
 	ctx, cancel := context.WithTimeout(parent, ch.TimeoutDuration())
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sh", "-c", ch.Run) // #nosec G204 -- Trusted project checks explicitly execute configured shell commands.
+	cmd := exec.CommandContext(ctx, "sh", "-c", ch.Run) // #nosec G204 G702 -- Trusted project checks explicitly execute configured shell commands; no untrusted argument-to-shell conversion is promised.
 	cmd.Dir = filepath.Join(root, filepath.FromSlash(dir))
 	if captured != nil {
-		cmd.Env = captured.Env
+		cmd.Env = append([]string(nil), captured.Env...)
 	} else {
 		cmd.Env = os.Environ()
 	}
@@ -206,86 +205,82 @@ func runState(root string, cfg *config.Config, name string, opt Options, openLog
 	cmd.Stdout = out
 	cmd.Stderr = out
 	cmd.WaitDelay = waitDelay
-	setProcessGroup(cmd)
-	result, exitCode := receipt.ResultPass, 0
 	run := opt.runCommand
 	if run == nil {
-		run = (*exec.Cmd).Run
+		run = runCommand
 	}
-	runErr := run(cmd)
-	unresolved := processGroupUnresolved(cmd)
-	switch {
-	case parent.Err() != nil:
-		result, exitCode = receipt.ResultCancelled, -1
-		_, _ = fmt.Fprintf(out, "\nnaru: check %q interrupted\n", name)
-	case ctx.Err() == context.DeadlineExceeded:
-		result, exitCode = receipt.ResultTimeout, -1
-		_, _ = fmt.Fprintf(out, "\nnaru: check %q timed out after %s\n", name, ch.TimeoutDuration())
-	case errors.Is(runErr, exec.ErrWaitDelay):
-		exitCode = cmd.ProcessState.ExitCode()
-		if exitCode != 0 {
-			result = receipt.ResultFail
+	completion := run(ctx, commandSpec{cmd: cmd, combined: true})
+	// Freeze command timeout before observation and log finalization.
+	timedOut := ctx.Err() == context.DeadlineExceeded
+	cancel()
+	d := decideCompletion(completion, parent.Err(), false, timedOut)
+	if d.err != nil {
+		_, _ = fmt.Fprintf(out, "\nnaru: check %q: %v\n", name, d.err)
+	}
+	var observationErr error
+	if d.inputReason == "" {
+		observe := func() error {
+			var err error
+			r.Inputs, err = afterInputs(root, name, definition, r.Inputs)
+			return err
 		}
-		_, _ = fmt.Fprintf(out, "\nnaru: check %q exited %d but a background process kept its output open; it was not waited for\n", name, exitCode)
-	case runErr != nil:
-		var ee *exec.ExitError
-		if errors.As(runErr, &ee) {
-			result, exitCode = receipt.ResultFail, ee.ExitCode()
+		if opt.observeAfter != nil {
+			observationErr = opt.observeAfter(observe)
 		} else {
-			result, exitCode = receipt.ResultError, -1
-			_, _ = fmt.Fprintf(out, "\nnaru: could not complete check %q: %v\n", name, runErr)
+			observationErr = observe()
 		}
+		if observationErr != nil && r.Inputs.Validity != receipt.InputsUnreadable {
+			setUnreadable(&r.Inputs, "input_read_failed")
+		}
+	} else {
+		setUnreadable(&r.Inputs, d.inputReason)
 	}
 	end := now().UTC()
 	if end.Before(started) {
 		end = started
 	}
 	duration := time.Since(elapsedStart).Milliseconds()
-	r.Phase = receipt.PhaseTerminal
-	r.FinishedAt = &end
-	r.Execution.Result = &result
-	r.Execution.ExitCode = &exitCode
-	r.Execution.DurationMS = &duration
-	r.Inputs = afterInputs(root, name, definition, r.Inputs)
-	if unresolved || errors.Is(runErr, exec.ErrWaitDelay) || (runtime.GOOS == "windows" && (result == receipt.ResultCancelled || result == receipt.ResultTimeout)) {
-		reason := "owner_lost"
-		r.Inputs.After = nil
-		r.Inputs.Validity = receipt.InputsUnreadable
-		r.Inputs.Reason = &reason
-		_, _ = fmt.Fprintf(out, "\nnaru: check %q process cleanup could not be confirmed; manual recovery required\n", name)
-	}
-	_, writeErr := fmt.Fprintf(logFile, "\nnaru: result %s, exit %d, inputs %s\n", result, exitCode, r.Inputs.Validity)
+	r.Phase, r.FinishedAt, r.Execution.DurationMS = receipt.PhaseTerminal, &end, &duration
+	_, writeErr := fmt.Fprintf(logFile, "\nnaru: result %s, exit %d, inputs %s\n", d.result, d.exitCode, r.Inputs.Validity)
 	syncErr := logFile.Sync()
 	closed = true
 	closeErr := logFile.Close()
-	if err := errors.Join(out.err, writeErr, syncErr, closeErr); err != nil {
-		return Outcome{}, fmt.Errorf("finish check log: %w", err)
+	finalizationErr := errors.Join(out.err, writeErr, syncErr, closeErr)
+	// No writer/observation callback occurs from this sample through Put.
+	d = decideCompletion(completion, parent.Err(), false, timedOut)
+	r.Execution.Result, r.Execution.ExitCode = &d.result, &d.exitCode
+	if finalizationErr != nil {
+		return Outcome{}, errors.Join(ErrPublication, fmt.Errorf("finish check log: %w", finalizationErr), d.err, observationErr)
 	}
 	if err := store.Put(r); err != nil {
-		return Outcome{}, fmt.Errorf("save execution result: %w", err)
+		return Outcome{}, errors.Join(ErrPublication, fmt.Errorf("save execution result: %w", err), d.err, observationErr)
 	}
 	outcome = Outcome{Receipt: legacyView(r), Record: &r, Tail: tail.String()}
-	if result == receipt.ResultCancelled {
-		return outcome, ErrInterrupted
+	if d.result == receipt.ResultCancelled {
+		return outcome, errors.Join(d.err, observationErr)
 	}
 	return outcome, nil
+}
+
+func setUnreadable(inputs *receipt.Inputs, reason string) {
+	inputs.After, inputs.Validity, inputs.Reason = nil, receipt.InputsUnreadable, &reason
 }
 
 func inputDigest(d fileset.Digest) receipt.InputDigest {
 	return receipt.InputDigest{Hash: d.Hash, FileCount: d.FileCount, FileSource: string(d.Source)}
 }
-func afterInputs(root, name string, definition string, starting receipt.Inputs) receipt.Inputs {
+func afterInputs(root, name string, definition string, starting receipt.Inputs) (receipt.Inputs, error) {
 	before := starting.Before
 	i := receipt.Inputs{Policy: starting.Policy, Before: before, Validity: receipt.InputsUnreadable}
 	reason := "definition_unreadable"
 	i.Reason = &reason
 	cfg, err := config.Load(root)
 	if err != nil {
-		return i
+		return i, err
 	}
 	_, ok := cfg.Checks[name]
 	if !ok {
-		return i
+		return i, errors.New("check definition was removed")
 	}
 	reason = "input_read_failed"
 	after, err := observation.Check(root, cfg, name, observation.Local, nil)
@@ -296,11 +291,11 @@ func afterInputs(root, name string, definition string, starting receipt.Inputs) 
 				reason = code
 			}
 		}
-		return i
+		return i, err
 	}
 	if after.FileCount == 0 {
 		reason = "empty_inputs"
-		return i
+		return i, ErrEmptyInputs
 	}
 	d := inputDigest(after)
 	i.After = &d
@@ -314,7 +309,7 @@ func afterInputs(root, name string, definition string, starting receipt.Inputs) 
 		i.Validity = receipt.InputsChanged
 		i.Reason = &reason
 	}
-	return i
+	return i, nil
 }
 
 // legacyView is only an in-memory display adapter, never persisted as v1 evidence.

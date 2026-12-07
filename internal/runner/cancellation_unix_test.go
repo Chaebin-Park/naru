@@ -49,10 +49,12 @@ func cleanRecordedChild(t *testing.T, root string) {
 }
 
 // Model a group signal missing a child without changing global process functions.
-func runMissingChild(cmd *exec.Cmd) error {
-	cmd.WaitDelay = 100 * time.Millisecond
-	cmd.Cancel = func() error { return cmd.Process.Kill() }
-	return cmd.Run()
+func runMissingChild(ctx context.Context, spec commandSpec) commandResult {
+	return runPortableCommand(ctx, spec, func(cmd *exec.Cmd) error {
+		cmd.WaitDelay = 100 * time.Millisecond
+		cmd.Cancel = func() error { return cmd.Process.Kill() }
+		return cmd.Run()
+	})
 }
 
 func assertChildPresent(t *testing.T, root string) {

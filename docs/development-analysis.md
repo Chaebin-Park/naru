@@ -90,3 +90,24 @@ Windows-targeted scan and native CI supplement the normal host scan.
 The process-list observer's uintptr-to-DWORD conversion (`DEV-5e7e44081ac4`,
 G115) is guarded by an explicit `1 < pid <= 2^32-1` check; its local annotation
 records that range proof. These observation handles have no termination right.
+
+## NARU-069 completion and fixture review
+
+The host scan reported ten gosec review findings; the Windows amd64 scan
+reported 29 including those same ten. Independent source review confirmed the
+existing trust boundaries: configured shell commands are trusted project
+instructions, log names combine validated check names and generated run IDs
+beneath the canonical project root, and native test paths and subprocess
+arguments belong to temporary fixtures. Each flagged operation carries a
+rule-specific rationale (G204/G702 for commands, G304/G703 for paths).
+A subsequent Windows scan also flagged the shared test writer's parent-directory
+creation (G703), reviewed under the same test-owned-path boundary. No rule, file
+or required check is excluded globally.
+
+The generated-console fixture's G103 review covers a bounded DWORD array passed
+to synchronous `GetConsoleProcessList`, retained with `runtime.KeepAlive`.
+Explicit numeric bounds protect PID and wait-duration conversions. These
+reviews do not establish hostile local-filesystem confinement, general unsafe
+pointer correctness, or native runtime success. A complete fresh host scan and
+an explicit Windows-target scan remain required; native execution is recorded
+separately by the Windows acceptance workflow.

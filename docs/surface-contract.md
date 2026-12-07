@@ -16,6 +16,19 @@ The digest above is illustrative, not verification evidence. All four fields are
 
 The execution adapter sends exactly this request on stdin, collects stdout separately from diagnostic stderr, and passes **every** process/cancellation/capture/size error to `Build`. Only successful completion supplies a nil error. A valid-looking stdout from a failed process is rejected. The adapter must enforce the output limit while capturing; the in-memory builder cannot limit an already allocated buffer. Timeouts, workdir, environment requirements, locking, and before/after input verification must be provided by that adapter before a snapshot becomes evidence. NARU-007 does not claim to implement those lifecycle guarantees.
 
+The development Windows amd64 adapter now uses the same
+[owned launcher](windows-launcher.md#product-integration-w2) as checks. It closes
+finite request stdin to deliver EOF and joins separate stdout/stderr capture.
+The exact 1 MiB output limit remains accepted; an additional byte fails. Parent
+cancellation takes precedence over output-limit and configured-timeout results,
+while cleanup uncertainty independently requires recovery. Incomplete or uncertain
+process completion skips after-input observation and cannot create a ready
+candidate. Confirmed cleanup with durable terminal state permits retry;
+`owner_lost` and abandoned running state still block it. Failed finalization
+cannot claim durable cancellation, and approved baseline bytes remain unchanged.
+Generated console events have separate native acceptance and do not prove
+keyboard Ctrl-C behavior.
+
 ## Extractor output
 
 Successful stdout contains exactly one JSON object, with no progress messages:

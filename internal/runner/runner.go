@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"time"
 
@@ -22,9 +21,10 @@ type Options struct {
 	Stream   io.Writer // when non-nil, command output is also streamed here
 	Now      func() time.Time
 	// Context cancels the run (e.g. on Ctrl-C); nil means context.Background().
-	Context    context.Context
-	store      func(string) executionStore
-	runCommand func(*exec.Cmd) error
+	Context      context.Context
+	store        func(string) executionStore
+	runCommand   commandRunner
+	observeAfter func(func() error) error
 }
 
 // waitDelay bounds how long to wait for output after the command exits or is killed.
@@ -48,7 +48,7 @@ type Outcome struct {
 // Run executes under a check lock and publishes before/after execution evidence.
 func Run(root string, cfg *config.Config, name string, opt Options) (Outcome, error) {
 	return runWithLog(root, cfg, name, opt, func(path string) (logSink, error) {
-		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- Generated check/run ID path under the canonical project root.
+		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- Validated check name and random run ID under the canonical lock root; caller selects the local project.
 	})
 }
 

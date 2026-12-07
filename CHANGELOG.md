@@ -18,6 +18,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Fixed
 
+- Preserve caller cancellation through final input observation and log finalization. Failed publication retains running authority and reports the storage error without claiming durable cancellation.
+
 - Preserve manual-recovery guidance for abandoned running and terminal `owner_lost` records when context bindings change; rerunning cannot bypass that recovery requirement.
 
 - Require immutable repository ID `1443888618` in every cryptographically verified release certificate, using a shared fail-closed verification helper and repository-ID conditions in both signing workflows.
@@ -30,7 +32,9 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ### Changed
 
-- Record exact-source native acceptance of the unwired Windows launcher and synchronize the English/Korean development notices. Product execution and published v0.3.0 support remain unchanged.
+- Activate creation-time Job Object ownership for both Windows amd64 checks and extractors. Separate command result, process completion and cleanup certainty; confirmed cleanup permits retry after a durable terminal result, while uncertain ownership still requires manual recovery. Schema 2 accepts `process_incomplete` only with unreadable inputs and no after digest. Older binaries reject this new reason; existing records gain no ownership guarantee.
+
+- Record exact-source native acceptance of the preparatory Windows launcher and retain its evidence alongside separate product acceptance requirements. Published v0.3.0 support remains unchanged.
 
 - Align English and Korean platform/agent support matrices with the published v0.3.0 evidence and distinguish historical measurements from current support claims.
 

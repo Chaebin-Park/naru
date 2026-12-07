@@ -232,15 +232,18 @@ func cmdCheck(args []string, env Env) int {
 	for _, n := range names {
 		out, err := runner.Run(root, cfg, n, opt)
 		switch {
+		case errors.Is(err, runner.ErrPublication):
+			_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
+			return exitInternal
+		case errors.Is(err, runner.ErrInterrupted):
+			_, _ = fmt.Fprintf(env.Stderr, "naru: %v; any started execution is recorded as cancelled\n", err)
+			return exitInterrupted
 		case errors.Is(err, runlock.ErrBusy), errors.Is(err, runner.ErrRecovery):
 			_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
 			return exitNotDone
 		case errors.Is(err, runner.ErrEmptyInputs):
 			_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
 			return exitUsage
-		case errors.Is(err, runner.ErrInterrupted):
-			_, _ = fmt.Fprintf(env.Stderr, "naru: %v; any started execution is recorded as cancelled\n", err)
-			return exitInterrupted
 		case err != nil:
 			_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
 			return exitInternal

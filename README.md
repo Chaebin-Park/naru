@@ -46,7 +46,7 @@ Use the [Claude Code and Codex examples](examples/agent-hooks/README.md) to conf
 
 - Use the repository-local packs for Android, Spring Boot or Web as examples. Each pack requires its own build tools and has documented input and export limits. [Packs](docs/packs.md)
 - Inspect candidate surface diffs before approving a baseline. Human-relayed checks retain their distinct evidence source and validity conditions. [Baselines](docs/baselines.md) · [Relay](docs/relay.md)
-- Keep local check logs and receipts out of version control. If a check is interrupted, follow the recovery procedure before clearing state. A child process can survive cancellation on Windows. [Execution records and recovery](docs/execution-records.md)
+- Keep local check logs and receipts out of version control. If a check is interrupted or reports `owner_lost`, inspect it before clearing state. The development Windows runner distinguishes confirmed cleanup from uncertain ownership; `process_incomplete` remains nonpassing even after confirmed cleanup permits a retry. [Execution records and recovery](docs/execution-records.md)
 
 ## Downloads and support
 
@@ -68,11 +68,14 @@ Live hook evidence covers Claude Code 2.1.318 and Codex CLI 0.166.0 on the recor
 
 Performance results apply to their recorded workloads. A matched Linux warm comparison at source `c15a6d6` measured ordinary status p95 at 0.792 seconds and reader-guarded collection at 3.409 seconds (10,000 files, 100 MiB, three checks, 30 samples each). Ordinary status met the proposed two-second target on that fixture; guarded time includes monitoring overhead. [Measurement results](docs/linux-status-measurement.md)
 
-Development snapshot: the internal Windows launcher at `7555785` passed 395
-native test executions with no skips or failures. It is not yet connected to
-check or extractor execution. Product activation and actual keyboard Ctrl-C
-evidence remain future work; the v0.3.0 support table above is unchanged.
-[Verified implementation and limits](docs/windows-launcher.md)
+The development version connects both Windows amd64 checks and extractors to
+creation-time Job Object ownership. A shell exit alone cannot establish completion:
+remaining processes, transport failures and cleanup uncertainty prevent verified
+success. Actual keyboard Ctrl-C remains unverified; the v0.3.0 support table above
+is unchanged. Product acceptance requires its own exact-source native tests in
+addition to the earlier 395 launcher executions.
+[Completion and recovery contract](docs/windows-launcher.md#product-integration-w2) ·
+[Acceptance requirements](docs/windows-verification.md#windows-product-acceptance-w2)
 
 ## Contribute
 

@@ -1,11 +1,53 @@
-# Preparatory native Windows launcher
+# Native Windows launcher
 
-NARU-067 (W1) adds an **unwired, internal Windows amd64 launcher**. Neither check
-execution nor extractor execution calls it. Receipt handling, cancellation
-classification, locks, public-context capture and advertised platform support
-retain their existing behavior. Activation of both callers belongs to a later
-atomic change. Cross-vet and the earlier Job Object experiment do not constitute
-native acceptance of this launcher.
+NARU-067 (W1) introduced this launcher without connecting it to product callers.
+NARU-069 (W2) connects both checks and extractors on Windows amd64 in the
+development version. The historical W1 results below certify the named launcher
+snapshot; product integration has separate acceptance requirements. Cross-vet
+and the earlier Job Object experiment do not constitute native acceptance.
+
+## Product integration (W2)
+
+Both callers provide the captured environment, resolved shell path, workdir,
+arguments and finite stdin to the owned launcher. There is no `exec.Cmd.Run`
+fallback on Windows amd64. Other platforms retain their existing process
+execution and conservative recovery rules. Windows still requires POSIX `sh`.
+
+Completion separates actual exit status, native/transport errors, natural
+completion and cleanup certainty. A known unsigned DWORD is retained, including
+259; unknown exit status is -1. Zero-valued facts cannot produce a pass. Genuine
+launch, wait, exit-read, copy or release errors prevent base success. An empty
+job with unfinished transport is an error, without asserting lost ownership.
+
+The natural drain and forced-disposal windows each remain five seconds. If job
+members remain at natural-drain expiry, `process_incomplete` prevents verified
+success even after disposal is confirmed. Checks store unreadable inputs with
+no after digest; extractors cannot publish a ready snapshot. Confirmed cleanup
+and durable terminal state permit a fresh run without moving current authority.
+Uncertain cleanup uses `owner_lost`; it and abandoned `running` records still
+require inspected manual recovery. Historical records receive no new ownership
+guarantee.
+
+Cleanup precedes after-input observation. Incomplete or uncertain execution
+skips that observation. Parent cancellation takes precedence over output limits,
+configured timeout and other completion errors; cleanup uncertainty remains an
+independent recovery condition. The configured timeout is fixed at launcher
+completion, so filesystem observation time does not become command runtime.
+Both successful and failed observation reach a final parent-cancellation sample
+immediately before publication. Later cancellation cannot rewrite a published
+record. Failed checked output cannot become pass; failed log write/sync/close or
+terminal storage retains running authority and cannot claim durable cancellation.
+Joined errors preserve interruption, observation and publication causes.
+
+Schema 2 accepts `process_incomplete` under both supported before/after policies
+only with unreadable inputs and null after evidence. The immediate predecessor
+rejects that reason as invalid evidence; it must not fall back to legacy success.
+Unknown policies remain a separate unsupported-contract case. See
+[execution records](execution-records.md) and the
+[W2 acceptance procedure](windows-verification.md#windows-product-acceptance-w2).
+Neither generated console events nor cross-platform vet establish actual
+keyboard Ctrl-C behavior. Arbitrarily delayed writers can still delay joined
+return after the bounded native cleanup; this is not a hostile-process sandbox.
 
 ## Predecessor boundary
 
@@ -16,8 +58,8 @@ The implementation was reconciled against closed NARU-066 implementation
 captured `Env`, process OS and architecture. The check and surface observation
 functions receive that capture for the before observation and capture fresh
 context for after/current observations. Declared-name ambiguity is rejected
-before launch normalization. The two existing product callers still use
-`exec.Cmd`; their context acceptance remains in the native workflow.
+before launch normalization. At the W1 predecessor boundary the two product
+callers used `exec.Cmd`; their context acceptance remains in the native workflow.
 
 The new `shellLaunchSpec` takes an explicit environment and finite stdin bytes.
 It never recaptures the child environment. Transport preparation supplies
@@ -195,6 +237,6 @@ review tooling was unavailable. NARU-067 closed at
 `e85e435844332f406ad847ba1da5040f22c56c55`. Later documentation and task metadata
 commits do not change which implementation these native results certify.
 
-The launcher remains unwired. Product activation, receipt publication changes
-and actual keyboard Ctrl-C evidence remain separate work; v0.3.0 behavior and
-support claims are unchanged.
+This verified W1 snapshot was unwired. Its results do not certify W2 product
+activation or actual keyboard Ctrl-C; v0.3.0 behavior and support claims are
+unchanged.

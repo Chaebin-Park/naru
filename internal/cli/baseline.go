@@ -44,7 +44,7 @@ func cmdBaseline(args []string, env Env) int {
 		if err != nil {
 			_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
 			switch {
-			case errors.Is(err, baseline.ErrStorage):
+			case errors.Is(err, baseline.ErrStorage), errors.Is(err, runner.ErrPublication):
 				return exitInternal
 			case errors.Is(err, runner.ErrInterrupted):
 				return exitInterrupted

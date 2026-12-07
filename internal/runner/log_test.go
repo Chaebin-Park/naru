@@ -43,7 +43,7 @@ func TestLogFailureCannotPublishPass(t *testing.T) {
 			root, cfg := project(t, base+`"true"`)
 			var sink *faultyLog
 			_, err := runWithLog(root, cfg, "c", Options{}, func(path string) (logSink, error) {
-				f, err := os.Create(path) // #nosec G304 -- Reads a synthetic fixture or a file in the test-owned temporary directory.
+				f, err := os.Create(path) // #nosec G304 G703 -- Runner-generated log path within this test-owned temporary project.
 				if err != nil {
 					return nil, err
 				}

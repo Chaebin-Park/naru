@@ -1,5 +1,12 @@
 # Cancellation recovery verification (NARU-033)
 
+This page preserves NARU-033's Unix investigation and evidence. The development
+Windows amd64 integration in NARU-069 distinguishes confirmed owned-job cleanup
+from uncertain ownership; see the [current completion contract](windows-launcher.md#product-integration-w2)
+and [execution records](execution-records.md#incomplete-windows-process-completion).
+Existing `owner_lost` and abandoned `running` records retain manual recovery.
+The old evidence below does not certify the new Windows integration.
+
 ## Problem and decision
 
 A shell can exit while a child in its process group still holds output open. Go's command wait can return an exit error instead of `exec.ErrWaitDelay`, hiding the output wait limit. The old runner then treated a failed or cancelled execution as accounted for and allowed a new execution over the surviving child.

@@ -16,7 +16,7 @@ func TestUnavailableLogFailureCannotRestorePriorPass(t *testing.T) {
 	}
 	cfg = requireConfig(t, root, "{tools: [naru-nonexistent-fixture-tool]}")
 	_, err := runWithLog(root, cfg, "c", Options{}, func(path string) (logSink, error) {
-		f, e := os.Create(path) // #nosec G304 -- Generated log path in this test-owned project.
+		f, e := os.Create(path) // #nosec G304 G703 -- Runner-generated log path within this test-owned temporary project.
 		if e != nil {
 			return nil, e
 		}

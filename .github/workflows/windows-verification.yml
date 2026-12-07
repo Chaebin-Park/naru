@@ -116,7 +116,7 @@ jobs:
           # Exercise the observed Windows sharing race and cleanup classifiers repeatedly.
           go test -count=10 -timeout=2m ./internal/runner -run '^(TestWindowsJobControllerAbort|TestWindowsJobSetupFailures)$'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Accept the unwired Windows launcher and counted repetitions
+      - name: Accept the native Windows launcher and counted repetitions
         shell: pwsh
         run: |
           python -B -m unittest discover -s scripts -p test_windows_launcher_manifest.py
@@ -135,3 +135,37 @@ jobs:
         env:
           NARU_TEST_LOCAL_PUSH: '1'
         run: go test -count=1 -v ./internal/cli -run '^TestPrePushLocalRemote$'
+  product:
+    runs-on: windows-2025
+    # W2 batches/margins plus predecessor build: 19,594s. Add 15m setup reserve.
+    # ceil(19594/60) + 15 = 342. This is an outer failure bound, not an ETA.
+    timeout-minutes: 342
+    env:
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+      GOENV: 'off'
+      GOFLAGS: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: '1.23.12'
+          cache: false
+      - name: Accept both owned product callers and predecessor rejection
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s scripts -p test_windows_product_manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B scripts/windows_product_manifest.py run --output-dir "$env:RUNNER_TEMP/windows-product-w2"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain exact product events and predecessor identity
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-product-w2-${{ github.sha }}
+          path: ${{ runner.temp }}/windows-product-w2/
+          if-no-files-found: error

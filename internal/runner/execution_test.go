@@ -49,7 +49,7 @@ func stateWrite(t *testing.T, root, path, data string) {
 }
 func stateRun(root string, cfg *config.Config, opt Options) (Outcome, error) {
 	return runState(root, cfg, "c", opt, func(path string) (logSink, error) {
-		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- Generated log path in a test-owned temporary project.
+		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- Runner-generated log path within this test-owned temporary project.
 	})
 }
 func waitFile(t *testing.T, root, path string) {
