@@ -20,10 +20,14 @@ const StateSchema = 2
 const InputPolicy = "before-after-v1"
 const PublicContextPolicy = "before-after-public-context-v1"
 const SymlinkFilesPolicy = "before-after-symlink-files-v1"
+const ToolFilesPolicy = "before-after-tool-files-v1"
 
 // PolicyFor selects the contract required by a check declaration.
 func PolicyFor(ch config.Check) string {
 	if ch.Bind != nil {
+		if len(ch.Bind.Tools) > 0 {
+			return ToolFilesPolicy
+		}
 		if ch.Bind.Symlinks == "in-root-files" {
 			return SymlinkFilesPolicy
 		}
@@ -36,9 +40,9 @@ func PolicyFor(ch config.Check) string {
 func ContextReasonAllowed(policy, reason string) bool {
 	switch reason {
 	case "context_env_absent", "context_env_value", "context_env_ambiguous":
-		return policy == PublicContextPolicy || policy == SymlinkFilesPolicy
+		return policy == PublicContextPolicy || policy == SymlinkFilesPolicy || policy == ToolFilesPolicy
 	case "binding_input_unreadable", "binding_target_rejected", "binding_limit_exceeded":
-		return policy == SymlinkFilesPolicy
+		return policy == SymlinkFilesPolicy || policy == ToolFilesPolicy
 	default:
 		return false
 	}
@@ -113,7 +117,7 @@ func utc(t time.Time) bool { _, offset := t.Zone(); return !t.IsZero() && offset
 // Validate rejects inconsistent evidence before either storage or evaluation.
 func (r Record) Validate(check string) error {
 	bad := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalid, why) }
-	if r.Schema != StateSchema || (r.Inputs.Policy != InputPolicy && r.Inputs.Policy != PublicContextPolicy && r.Inputs.Policy != SymlinkFilesPolicy) {
+	if r.Schema != StateSchema || (r.Inputs.Policy != InputPolicy && r.Inputs.Policy != PublicContextPolicy && r.Inputs.Policy != SymlinkFilesPolicy && r.Inputs.Policy != ToolFilesPolicy) {
 		return ErrUnsupported
 	}
 	if !config.NamePattern.MatchString(check) || r.Check != check {

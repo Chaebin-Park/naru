@@ -51,6 +51,13 @@ func compute(root string, ch config.Check, exclude []string, definition string, 
 			return fileset.Digest{}, err
 		}
 		definition = salt
+		if len(ch.Bind.Tools) > 0 {
+			paths := make([]string, len(ch.Bind.Tools))
+			for i, tool := range ch.Bind.Tools {
+				paths[i] = tool.Path
+			}
+			return fileset.ComputeToolFiles(root, ch.Inputs, exclude, definition, paths, ch.Bind.Symlinks == "in-root-files")
+		}
 		if ch.Bind.Symlinks == "in-root-files" {
 			return fileset.ComputeSymlinkFiles(root, ch.Inputs, exclude, definition)
 		}

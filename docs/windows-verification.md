@@ -256,3 +256,29 @@ The five-second native cleanup contracts and remaining limits above still
 apply. Actual keyboard Ctrl-C, the full Windows test suite, expanded platform
 support and a new release are not established by this result. Published
 v0.3.0 retains its existing support scope.
+
+## Explicit tool artifact acceptance (NARU-073)
+
+The native Go 1.23.12 `paths` job fetches full history and prepares the completed
+NARU-072 binary once, before any tool-artifact CLI tests. Source/tree, clean build,
+native target, embedded Go version and SHA-256 are verified before reuse. The
+[tool manifest](../scripts/tool-files-manifest.json) counts required run/pass
+pairs without skips; its separate capability batch retains actual unsupported
+filesystem diagnostics as `UNAVAILABLE`, never as passing coverage.
+
+Mandatory Windows cases include actual symlinks, junction ancestors, root and
+case aliases, exclusive sharing denial, Unicode/space paths, default mode,
+`winsymlink=0` and raw reparse attributes. Actual old/new binaries distinguish
+parser rejection, unsupported policy with valid legacy bait, recognized-policy
+mismatch and prior-mode compatibility. Windows terminal guards are recorded
+separately from baseline/policy API freshness; a missing terminal cannot establish
+approval reinspection.
+
+The paths job retains W1 and symlink acceptance. Its 318-minute outer bound is
+19050s rounded up: W1 14850s, existing reserve 900s, symlink batches 1050s,
+tool predecessor preparation 900s, required tools 900s, tool capabilities 150s,
+and validation/artifacts 300s. Tool preparation includes a 600s build ceiling;
+Go batch limits are 12m and 2m. These are failure bounds, not runtime estimates.
+The separate W2 product job retains its 342-minute bound and predecessor pin.
+The task's exact-source native results are required before closure; historical
+Windows results above do not prove NARU-073.

@@ -154,7 +154,12 @@ class WindowsLauncherManifestTests(unittest.TestCase):
         seconds = sum(batch["timeout_seconds"] + 30 for batch in self.batches)
         self.assertEqual(seconds, 14850)
         workflow = Path(__file__).resolve().parents[1] / ".github/workflows/windows-verification.yml"
-        self.assertIn(f"timeout-minutes: {15 + (seconds + 59) // 60}", workflow.read_text(encoding="utf-8"))
+        # Retain W1's full bound; add the existing reserve, symlink acceptance,
+        # and the separately bounded tool artifact preparation/acceptance.
+        combined = seconds + 900 + 900 + 150 + 900 + 900 + 150 + 300
+        self.assertEqual(combined, 19050)
+        paths = workflow.read_text(encoding="utf-8").split("  paths:\n", 1)[1].split("  product:\n", 1)[0]
+        self.assertIn(f"timeout-minutes: {(combined + 59) // 60}", paths)
 
 
 class WindowsLauncherSourceTests(unittest.TestCase):

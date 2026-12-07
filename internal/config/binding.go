@@ -10,15 +10,22 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Chaebin-Park/naru/internal/fileset"
 	"go.yaml.in/yaml/v3"
 )
 
 // Binding declares finite public context and opt-in file dependencies.
 type Binding struct {
-	Version  int         `yaml:"version" json:"version"`
-	Env      []PublicEnv `yaml:"env" json:"env,omitempty"`
-	Platform []string    `yaml:"platform" json:"platform,omitempty"`
-	Symlinks string      `yaml:"symlinks" json:"symlinks,omitempty"`
+	Version  int            `yaml:"version" json:"version"`
+	Env      []PublicEnv    `yaml:"env" json:"env,omitempty"`
+	Platform []string       `yaml:"platform" json:"platform,omitempty"`
+	Symlinks string         `yaml:"symlinks" json:"symlinks,omitempty"`
+	Tools    []ToolArtifact `yaml:"tools" json:"tools,omitempty"`
+}
+
+// ToolArtifact declares one project-root-relative file whose bytes are bound.
+type ToolArtifact struct {
+	Path string `yaml:"path" json:"path"`
 }
 
 // PublicEnv lists the complete finite set of permitted public values for a name.
@@ -37,10 +44,19 @@ func (b *Binding) Validate() error {
 		return nil
 	}
 	bad := func() error {
-		return errors.New("invalid bind: require version 1, bounded public-value declarations, os/arch selectors and/or symlinks: in-root-files")
+		return errors.New("invalid bind: require version 1, bounded public-value declarations, os/arch selectors, symlinks: in-root-files and/or 1–32 portable tool paths")
 	}
-	if b.Version != 1 || (len(b.Env)+len(b.Platform) == 0 && b.Symlinks == "") || len(b.Env) > 32 || len(b.Platform) > 2 || (b.Symlinks != "" && b.Symlinks != "in-root-files") {
+	if b.Version != 1 || (len(b.Env)+len(b.Platform)+len(b.Tools) == 0 && b.Symlinks == "") || len(b.Env) > 32 || len(b.Platform) > 2 || (b.Symlinks != "" && b.Symlinks != "in-root-files") {
 		return bad()
+	}
+	if b.Tools != nil {
+		paths := make([]string, len(b.Tools))
+		for i, tool := range b.Tools {
+			paths[i] = tool.Path
+		}
+		if err := fileset.ValidateToolPaths(paths); err != nil {
+			return bad()
+		}
 	}
 	names := map[string]bool{}
 	size := 0
@@ -87,6 +103,8 @@ func (b *Binding) Canonical() *Binding {
 	sort.Slice(c.Env, func(i, j int) bool { return c.Env[i].Name < c.Env[j].Name })
 	c.Platform = append([]string(nil), b.Platform...)
 	sort.Strings(c.Platform)
+	c.Tools = append([]ToolArtifact(nil), b.Tools...)
+	sort.Slice(c.Tools, func(i, j int) bool { return c.Tools[i].Path < c.Tools[j].Path })
 	return &c
 }
 
@@ -228,7 +246,7 @@ func bindingSequence(n *yaml.Node) bool {
 	return n.Kind == yaml.SequenceNode && n.Tag == "!!seq" && len(n.Content) > 0
 }
 func bindingShape(n *yaml.Node) error {
-	fields, err := bindingMap(n, []string{"version"}, []string{"env", "platform", "symlinks"})
+	fields, err := bindingMap(n, []string{"version"}, []string{"env", "platform", "symlinks", "tools"})
 	if err != nil {
 		return err
 	}
@@ -237,6 +255,20 @@ func bindingShape(n *yaml.Node) error {
 	}
 	if s := fields["symlinks"]; s != nil && (!bindingScalar(s, "!!str") || s.Value != "in-root-files") {
 		return errors.New("bind.symlinks requires in-root-files")
+	}
+	if tools := fields["tools"]; tools != nil {
+		if !bindingSequence(tools) || len(tools.Content) > 32 {
+			return errors.New("bind.tools requires 1–32 explicit path mappings")
+		}
+		for _, entry := range tools.Content {
+			tool, err := bindingMap(entry, []string{"path"}, nil)
+			if err != nil {
+				return err
+			}
+			if !bindingScalar(tool["path"], "!!str") {
+				return errors.New("bind.tools.path requires a string")
+			}
+		}
 	}
 	if env := fields["env"]; env != nil {
 		if !bindingSequence(env) {

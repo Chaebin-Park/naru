@@ -52,18 +52,36 @@ def capabilities(host):
 
 
 def verify_required(events, expected, exit_code):
-    # Extra subcases may strengthen an obligation, but never replace it. Keep
-    # all failure/skip events so projection cannot hide incomplete acceptance.
-    selected = []
+    # Validate every emitted case before projecting frozen obligations. Extra
+    # children may strengthen coverage, but must have complete run/pass pairs.
+    complete = dict(expected)
+    active_packages, active_tests = set(), set()
     for event in events:
         if not isinstance(event, dict):
             raise ValueError("invalid native event")
-        if event.get("Action") in ("skip", "fail"):
+        action, package, test = event.get("Action"), event.get("Package"), event.get("Test")
+        if (not isinstance(action, str) or not isinstance(package, str) or not package
+                or ("Test" in event and (not isinstance(test, str) or not test))):
+            raise ValueError("invalid native event fields")
+        if action in ("skip", "fail"):
             raise ValueError("native symlink acceptance skipped or failed: " + str(event))
-        key = str(event.get("Package")) + "/" + str(event.get("Test"))
-        if not event.get("Test") or key in expected:
-            selected.append(event)
-    return verify_events(selected, expected, exit_code)
+        key = package + "/" + test if test else None
+        if test:
+            if package + "/" + test.split("/", 1)[0] not in expected:
+                raise ValueError("unexpected native test family: " + key)
+            complete.setdefault(key, 1)
+        if action == "start" and not test:
+            active_packages.add(package)
+        elif action == "run" and test:
+            active_tests.add(key)
+        elif action == "pass":
+            (active_tests if test else active_packages).discard(key if test else package)
+        elif action == "output":
+            if (not isinstance(event.get("Output"), str) or package not in active_packages
+                    or (test and key not in active_tests)):
+                raise ValueError("native output outside its lifecycle or without text")
+    counts = verify_events(events, complete, exit_code)
+    return {key: counts[key] for key in expected}
 
 
 def verify_capabilities(events, probes, exit_code):

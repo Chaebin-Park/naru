@@ -132,7 +132,7 @@ func evaluateCheck(root string, cfg *config.Config, name string, now time.Time) 
 		if r.Execution.Unavailable != nil {
 			return set(NotRun, r.Execution.Unavailable.Reason, r.Execution.Unavailable.Message())
 		}
-		if r.Inputs.Policy == receipt.SymlinkFilesPolicy {
+		if r.Inputs.Policy == receipt.SymlinkFilesPolicy || r.Inputs.Policy == receipt.ToolFilesPolicy {
 			return set(NotRun, *r.Inputs.Reason, "declared dependency was rejected; correct inputs and rerun the check")
 		}
 		return set(NotRun, *r.Inputs.Reason, "declared public context was rejected; correct context and rerun the check")

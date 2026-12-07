@@ -71,13 +71,38 @@ func computeSymlinkFiles(root string, include, exclude []string, salt string, op
 	if err != nil {
 		return Digest{}, err
 	}
+	selected, eligible, err := symlinkSelection(root, include, exclude)
+	if err != nil {
+		return Digest{}, err
+	}
+	preflight := symlinkTotalLimit
+	inputs, err := prepareSymlinkInputs(root, selected.Files, eligible, true, &preflight)
+	if err != nil {
+		return Digest{}, err
+	}
+	h := sha256.New()
+	writeField(h, "naru-symlink-files-v1")
+	writeField(h, salt)
+	remaining := symlinkTotalLimit
+	for _, input := range inputs {
+		fingerprint, err := symlinkInputSum(root, input, &remaining, open)
+		if err != nil {
+			return Digest{}, err
+		}
+		writeField(h, input.name)
+		writeField(h, fingerprint)
+	}
+	return Digest{Hash: "sha256:" + hex.EncodeToString(h.Sum(nil)), FileCount: len(inputs), Source: selected.Source}, nil
+}
+
+func symlinkSelection(root string, include, exclude []string) (Selection, map[string]bool, error) {
 	selected, err := Select(root, include, exclude)
 	if err != nil {
-		return Digest{}, bindingUnreadable
+		return Selection{}, nil, bindingUnreadable
 	}
 	excluded, err := NewMatcher(append(ReservedPatterns(), exclude...))
 	if err != nil {
-		return Digest{}, bindingUnreadable
+		return Selection{}, nil, bindingUnreadable
 	}
 	eligible := make(map[string]bool, len(selected.Files)+len(selected.Unmatched))
 	for _, group := range [][]string{selected.Files, selected.Unmatched} {
@@ -89,66 +114,76 @@ func computeSymlinkFiles(root string, include, exclude []string, salt string, op
 		}
 	}
 	sort.Strings(selected.Files)
-	inputs := make([]symlinkInput, 0, len(selected.Files))
+	return selected, eligible, nil
+}
+
+func prepareSymlinkInputs(root string, names []string, eligible map[string]bool, bindSymlinks bool, remaining *int64) ([]symlinkInput, error) {
+	inputs := make([]symlinkInput, 0, len(names))
 	links := 0
-	preflight := symlinkTotalLimit
-	for _, name := range selected.Files {
+	for _, name := range names {
 		info, err := inspectSymlinkPath(root, name)
 		if err != nil {
-			return Digest{}, err
+			return nil, err
 		}
 		input := symlinkInput{name: name, target: name, info: info}
 		if info.Mode()&fs.ModeSymlink != 0 {
 			links++
 			if links > symlinkCountLimit {
-				return Digest{}, bindingLimit
+				return nil, bindingLimit
 			}
 			raw, err := os.Readlink(filepath.Join(root, filepath.FromSlash(name)))
 			if err != nil {
-				return Digest{}, bindingUnreadable
+				return nil, bindingUnreadable
+			}
+			if !bindSymlinks {
+				if len(raw) > symlinkPathLimit {
+					return nil, bindingLimit
+				}
+				input.raw, input.target = filepath.ToSlash(raw), ""
+				inputs = append(inputs, input)
+				continue
 			}
 			input.raw, input.target, err = resolveSymlinkTarget(name, raw)
 			if err != nil {
-				return Digest{}, err
+				return nil, err
 			}
 			if !eligible[input.target] {
-				return Digest{}, bindingRejected
+				return nil, bindingRejected
 			}
 			input.info, err = inspectSymlinkPath(root, input.target)
 			if err != nil {
-				return Digest{}, err
+				return nil, err
 			}
 		}
 		if !symlinkPlain(input.info, 0) {
-			return Digest{}, bindingRejected
+			return nil, bindingRejected
 		}
-		if err := symlinkSize(input.info.Size(), symlinkFileLimit, preflight); err != nil {
-			return Digest{}, err
+		if err := symlinkSize(input.info.Size(), symlinkFileLimit, *remaining); err != nil {
+			return nil, err
 		}
-		preflight -= input.info.Size()
+		*remaining -= input.info.Size()
 		inputs = append(inputs, input)
 	}
-	h := sha256.New()
-	writeField(h, "naru-symlink-files-v1")
-	writeField(h, salt)
-	remaining := symlinkTotalLimit
-	for _, input := range inputs {
-		fingerprint, err := symlinkRegularSum(filepath.Join(root, filepath.FromSlash(input.target)), &remaining, open)
-		if err != nil {
-			return Digest{}, err
-		}
-		if input.raw != "" {
-			link := sha256.New()
-			writeField(link, "naru-symlink-file-v1")
-			writeField(link, input.raw)
-			writeField(link, input.target)
-			writeField(link, fingerprint)
-			fingerprint = "symlink-file:" + hex.EncodeToString(link.Sum(nil))
-		}
-		writeField(h, input.name)
-		writeField(h, fingerprint)
+	return inputs, nil
+}
+
+func symlinkInputSum(root string, input symlinkInput, remaining *int64, open symlinkContentOpen) (string, error) {
+	if input.target == "" {
+		return "symlink:" + input.raw, nil
 	}
-	return Digest{Hash: "sha256:" + hex.EncodeToString(h.Sum(nil)), FileCount: len(inputs), Source: selected.Source}, nil
+	fingerprint, err := symlinkRegularSum(filepath.Join(root, filepath.FromSlash(input.target)), remaining, open)
+	if err != nil {
+		return "", err
+	}
+	if input.raw != "" {
+		link := sha256.New()
+		writeField(link, "naru-symlink-file-v1")
+		writeField(link, input.raw)
+		writeField(link, input.target)
+		writeField(link, fingerprint)
+		fingerprint = "symlink-file:" + hex.EncodeToString(link.Sum(nil))
+	}
+	return fingerprint, nil
 }
 
 func symlinkSize(size, perFile, remaining int64) error {

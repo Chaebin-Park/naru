@@ -13,7 +13,9 @@ jobs:
       matrix:
         go: ['1.23.12', '1.27.4']
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Retained work 1800s + symlink 1050s + tool preparation/acceptance 1950s
+    # + validation/artifact margin 300s = 5100s.
+    timeout-minutes: 85
     env:
       GOTOOLCHAIN: local
       GOWORK: 'off'
@@ -24,6 +26,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.27.4'
@@ -49,6 +52,23 @@ jobs:
           go env GOTOOLCHAIN GOHOSTARCH
       - name: Verify failure propagation
         run: python3 scripts/test_ci_go_verify.py
+      - name: Prepare the identified tool artifact predecessor once
+        run: |
+          python3 -B -m unittest discover -s scripts -p test_tool_files_manifest.py
+          python3 -B scripts/tool_files_manifest.py --prepare-only --output-dir "$RUNNER_TEMP/tool-files"
+          python3 -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          metadata = (Path(os.environ['RUNNER_TEMP']) / 'tool-files/predecessor.json').resolve()
+          identity = json.loads(metadata.read_text())
+          values = {'NARU_TOOL_PREDECESSOR_METADATA': str(metadata),
+                    'NARU_TOOL_PREDECESSOR_BINARY': identity['binary'],
+                    'NARU_TOOL_PREDECESSOR_SOURCE': identity['source'],
+                    'NARU_TOOL_PREDECESSOR_SHA256': identity['sha256']}
+          with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as output:
+              for name, value in values.items():
+                  output.write(name + '=' + value + '\n')
+          PY
       - name: Verify application toolchain
         run: sh scripts/ci-go-verify.sh
       - name: Count native symlink dependency acceptance
@@ -61,6 +81,15 @@ jobs:
         with:
           name: symlink-files-linux-${{ matrix.go }}-${{ github.sha }}
           path: ${{ runner.temp }}/symlink-files/
+          if-no-files-found: error
+      - name: Count native tool artifact acceptance
+        run: python3 -B scripts/tool_files_manifest.py --output-dir "$RUNNER_TEMP/tool-files"
+      - name: Retain native tool artifact evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tool-files-linux-${{ matrix.go }}-${{ github.sha }}
+          path: ${{ runner.temp }}/tool-files/
           if-no-files-found: error
       - name: Verify native reader guard permissions and actual status
         run: |

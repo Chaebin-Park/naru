@@ -20,7 +20,7 @@ New state uses temporary files, checked writes, file sync, close, directory prep
 
 Schema 2 requires explicit nullable fields and rejects missing keys, unexpected nulls, unknown keys, duplicate JSON keys, trailing JSON, incorrect check/run identity, unsupported contracts, and inconsistent result/input combinations. The command result, provenance label, execution phase, and input validity are separate fields. Provenance does not authenticate who ran the command.
 
-A check passes only when its record is terminal, the command result is `pass`, input validity is `matched`, and the current hash and file count still match. The digest covers selected paths, content, executable bits, symlink target strings, and the canonical check definition: `run/workdir/timeout/inputs/exclude`, plus declared nonempty `requires` (sorted lists) and selected pack content when present. Since NARU-062, the timeout is the normalized effective duration, including the default; earlier timeout-free evidence requires a fresh run. Unbound evidence does not include environment values or process platform. Optional [public context binding](context-binding.md) adds finite declared selections and selected process platform; `symlinks: in-root-files` additionally binds eligible target content and executable metadata. Tool identity/versions remain outside the digest.
+A check passes only when its record is terminal, the command result is `pass`, input validity is `matched`, and the current hash and file count still match. The digest covers selected paths, content, executable bits, symlink target strings, and the canonical check definition: `run/workdir/timeout/inputs/exclude`, plus declared nonempty `requires` (sorted lists) and selected pack content when present. Since NARU-062, the timeout is the normalized effective duration, including the default; earlier timeout-free evidence requires a fresh run. Unbound evidence does not include environment values or process platform. Optional [public context binding](context-binding.md) adds finite declared selections and selected process platform; `symlinks: in-root-files` additionally binds eligible target content and executable metadata. `tools` additionally binds explicitly declared eligible project artifact files. Actual executable usage and tool versions remain outside the digest.
 
 Before/after comparison detects changes observed at those two boundaries, including a reloaded command/input definition. It is not a snapshot: A→B→A changes and changes during a multi-file read can escape detection. Checks that mutate their own inputs need a clean rerun. A zero-exit command can produce `input-changed` or `input-error`; this is not a successful check.
 
@@ -28,8 +28,11 @@ A structurally valid schema 1 receipt remains readable with its original result 
 
 ### Observation maintenance and regression coverage
 
-`internal/observation.Check` and `Surface` share the existing `fileset.Compute`
-encoder and return its digest, count and Git/walk source. Checks explicitly select
+`internal/observation.Check` and `Surface` share dispatch to the configured
+fileset encoder and return its digest, selected count and Git/walk source.
+Tools take precedence over symlink-only mode; omitted file bindings retain
+`fileset.Compute`. Each observation with tools or symlink file binding uses the shared strict
+preflight and read budgets, without changing semantic surface identity. Checks explicitly select
 Local or Relay purpose; neither observer probes prerequisites. Definitions remain
 pure config fingerprints. Callers still own prerequisite ordering, config reloads,
 failure mappings and publication. Bound Local observations add the versioned public
@@ -103,7 +106,8 @@ In the development version, both Windows amd64 callers use the
 members at the five-second natural-drain boundary produce `process_incomplete`.
 The original known shell exit is retained, but even `pass`/0 cannot satisfy status,
 Stop or pre-push. Schema 2 permits this reason under `before-after-v1`,
-`before-after-public-context-v1` and `before-after-symlink-files-v1` only with unreadable inputs and null after
+`before-after-public-context-v1`, `before-after-symlink-files-v1` and
+`before-after-tool-files-v1` only with unreadable inputs and null after
 evidence. After-input observation is skipped. Status reports
 `input-error`/`process_incomplete`.
 
@@ -146,6 +150,24 @@ See [public context binding](context-binding.md) for strict YAML limits, Windows
 
 ## Symlink file policy
 
-Checks with `bind.symlinks: in-root-files` use schema 2 policy `before-after-symlink-files-v1`. Existing default and public-context policies retain their prior meanings. The new policy recognizes the existing environment reasons plus `binding_input_unreadable`, `binding_target_rejected` and `binding_limit_exceeded`. Record shape, null requirements, recovery precedence and publication ordering remain unchanged. Before rejection publishes `not-run` before log I/O; failed storage prevents launch. After rejection has unreadable inputs and no after digest. If a declaration changes during execution, a reason unsupported by the starting policy maps to `definition_unreadable`.
+Checks with `bind.symlinks: in-root-files` and no `tools` use schema 2 policy `before-after-symlink-files-v1`. Existing default and public-context policies retain their prior meanings. The new policy recognizes the existing environment reasons plus `binding_input_unreadable`, `binding_target_rejected` and `binding_limit_exceeded`. Record shape, null requirements, recovery precedence and publication ordering remain unchanged. Before rejection publishes `not-run` before log I/O; failed storage prevents launch. After rejection has unreadable inputs and no after digest. If a declaration changes during execution, a reason unsupported by the starting policy maps to `definition_unreadable`.
 
 Current observation rechecks target dependencies. Restoring a rejected target does not replace a saved denial: rerun the check. Unsupported contracts never fall back to legacy receipts, and a recognized but wrong policy cannot pass even with matching digests. Surface failures preserve no ready candidate, while semantic surface identity remains separate from input freshness. See [dependency eligibility and limits](context-binding.md#symlink-file-dependencies).
+
+
+## Explicit tool artifact policy
+
+A nonempty `bind.tools` activates `before-after-tool-files-v1`, taking precedence
+over symlink and public-context policies. It permits the same finite environment
+and file-binding reasons as the symlink policy, without relaxing record shape,
+phase, digest, cancellation, `process_incomplete` or `owner_lost` rules. The
+starting policy remains authoritative if declarations change during execution.
+
+Before rejection is durable `not-run` before log operations; failed storage
+prevents launch. Read-only current observations never replace saved authority,
+and restoring an artifact cannot clear a previously persisted denial. Baseline
+and policy approval reobserve tool content after preview. A failed extractor
+cannot publish a usable snapshot, and any bound relay remains rejected.
+Omitting tools preserves the prior policy and encoding contracts; old binaries
+reject new tool declarations or unsupported tool-policy state without using
+legacy fallback. See [artifact eligibility, budgets and compatibility](context-binding.md#explicit-tool-artifact-files).
