@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-070",
+  "previous": "NARU-069",
+  "base": "1f1156544d2bfb1194402d0d18afb983e04e4414",
+  "status": "active",
+  "plan": {
+    "title": "Record verified Windows product integration evidence in synchronized public documentation",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Record accepted W2 source 834fddf6e83e70f2b30c9f041552eb32936cb8c4 and source-linked native run 47738963111 only after both jobs succeed. Document 102 mandatory W2 leaves plus 80 repeated executions, 220 run/pass pairs, retained W1 395 executions/444 pairs, zero skips/failures, actual Go1.23.12 and pinned predecessor rejection. Preserve failed-attempt history and distinguish the unresolved earlier exclusive-read result from the observed passing diagnostic snapshot.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestCommandCompletionPolicy"
+      },
+      {
+        "id": "AC-2",
+        "description": "Synchronize English/Korean README evidence notices, affected Windows guides and Unreleased history. Keep published v0.3.0 support unchanged, generated console delivery separate from actual keyboard Ctrl-C, and historical source proof separate from later metadata or documentation commits. Check public links and privacy without changing code, native counts or runtime contracts.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIPathLifecycle"
+      }
+    ],
+    "limitations": [
+      "Documentation only, after NARU-069 closure. No product code/test changes, no new release, no platform expansion, no raw/private evidence publication, no claim that all commercialization is complete or the earlier unexplained fixture result is fixed."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
