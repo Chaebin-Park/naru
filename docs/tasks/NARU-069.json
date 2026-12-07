@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "NARU-069",
+  "previous": "NARU-068",
+  "base": "ce08ea08e0ca0225820ad89c5402821cc45a2762",
+  "status": "active",
+  "plan": {
+    "title": "Activate Windows owned execution and truthful completion in both product callers",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Classify actual shared command-completion facts with explicit parent cancellation, output-limit, configured-timeout, native/transport failure, process-incomplete and cleanup-uncertainty precedence. Preserve known unsigned DWORD exits and -1 for unknown exit; zero-valued incomplete facts cannot create success. Integrate both callers atomically, with no Windows fallback outside creation-time ownership.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestCommandCompletionPolicy"
+      },
+      {
+        "id": "AC-2",
+        "description": "Accept process_incomplete only under both supported schema2 input policies with unreadable inputs and null after. Reject invalid combinations and unknown reasons; pass/0 remains nonpassing and unknown exit never becomes zero. Native record leaves are also required: TestProcessCompletionRecordValidation: unbound, public_context, reason_requires_null_after, reason_requires_unreadable, unknown_reason_invalid, known_exit_preserved, unknown_exit_not_zero",
+        "test": "github.com/Chaebin-Park/naru/internal/receipt/TestProcessCompletionRecordValidation"
+      },
+      {
+        "id": "AC-3",
+        "description": "Exact-source native no-skip run/pass acceptance is required for TestWindowsCheckOwnership: foreground_exit0, foreground_exit7, launch_failure, wait_failure, exit_read_failure, copy_failure, empty_job_drain_expiry, cancelled, timeout, uncertain_cleanup, descendants/exit0/open_output/finish_within_drain, descendants/exit0/open_output/remain_at_expiry, descendants/exit0/closed_output/finish_within_drain, descendants/exit0/closed_output/remain_at_expiry, descendants/exit7/open_output/finish_within_drain, descendants/exit7/open_output/remain_at_expiry, descendants/exit7/closed_output/finish_within_drain, descendants/exit7/closed_output/remain_at_expiry; TestWindowsExtractorOwnership: foreground_valid, foreground_failed, request_eof, separate_streams, invalid_output, exact_limit, limit_plus_one, launch_failure, wait_failure, exit_read_failure, copy_failure, empty_job_drain_expiry, cancelled, timeout, parent_and_output_limit, output_limit_and_timeout, output_limit_and_uncertainty, descendants/exit0/open_output/finish_within_drain, descendants/exit0/open_output/remain_at_expiry, descendants/exit0/closed_output/finish_within_drain, descendants/exit0/closed_output/remain_at_expiry, descendants/exit7/open_output/finish_within_drain, descendants/exit7/open_output/remain_at_expiry, descendants/exit7/closed_output/finish_within_drain, descendants/exit7/closed_output/remain_at_expiry. Natural drain and separate fixed cleanup each use production five-second budgets; joined I/O and every actual member including conhost count. Preserve Unix execution, same-check exclusion and all W1 ordinary/repetition evidence. Repeat native check/extractor foreground controls ten times.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestDuplicateExecutionCannotChangeOwner"
+      },
+      {
+        "id": "AC-4",
+        "description": "Both actual callers must complete cleanup before final observation, skip observation on incomplete/uncertain ownership and sample parent cancellation after successful OR failed observation immediately before publication. Native barriers and actual captured-child values are required for TestWindowsCleanupBeforeObservation: check/cleanup_precedes_after, check/incomplete_skips_after, check/uncertain_skips_after, check/descendant_mutates_declared_input, check/cancel_during_after_success, check/cancel_during_after_failure, check/cancel_after_publication, extractor/cleanup_precedes_after, extractor/incomplete_skips_after, extractor/uncertain_skips_after, extractor/descendant_mutates_declared_input, extractor/cancel_during_after_success, extractor/cancel_during_after_failure, extractor/cancel_after_publication; TestWindowsOwnershipLaunchSnapshot: check/captured_child_fresh_after, check/allowed_context_change, check/rejected_context_change, check/policy_transition/add, check/policy_transition/remove, check/policy_transition/change, check/policy_transition/invalid, extractor/captured_child_fresh_after, extractor/allowed_context_change, extractor/rejected_context_change, extractor/policy_transition/add, extractor/policy_transition/remove, extractor/policy_transition/change, extractor/policy_transition/invalid. Repeat both callers cancellation-during-successful/failed-observation leaves ten times; cancellation after publication cannot rewrite history. Retain closed NARU066 context/policy/privacy compatibility.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingLaunchSnapshot"
+      },
+      {
+        "id": "AC-5",
+        "description": "Output/log/state finalization errors must prevent false success, preserve running authority and all joined causes, and never claim unpersisted cancellation was durable. Independent native acceptance is required for TestWindowsOwnershipPublicationFailures: checked_output_error, short_write, log_write, log_sync, log_close, terminal_store_failure, surface_store_failure, cancelled_with_log_failure, cancelled_with_store_failure, uncertain_with_output_error. Retain denial-before-log publication behavior.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestContextBindingDenialPublication"
+      },
+      {
+        "id": "AC-6",
+        "description": "Fresh actual product CLI processes must prove TestWindowsOwnershipFreshCLI: confirmed_cancel_retry, confirmed_timeout_retry, confirmed_incomplete_retry, confirmed_error_retry, uncertain_retry_blocked, controller_death_retry_blocked, history_preserved, same_check_exclusion, predecessor_reason_rejection, new_reason_retry, stop_decision, prepush_decision; TestWindowsGeneratedConsoleCancellation: check, extractor. Confirmed cleanup permits rerun after durable terminal state; owner_lost, abandoned running and failed finalization still block it. Preserve earlier history without fallback. Generated console API delivery occurs only in an isolated remote headless test console; actual keyboard/UTM interaction is outside scope.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIPathLifecycle"
+      },
+      {
+        "id": "AC-7",
+        "description": "Status/Stop/pre-push must keep valid process_incomplete records nonpassing even with matching current digests. Separately execute identified immediate-pre-W2 and new binaries on old-readable unbound config, valid ordinary state and planted readable legacy success: predecessor must reject the new reason as invalid/invalid_receipt (not unsupported_contract), new binary must report nonpassing process_incomplete, and confirmed-cleanup rerun must restore success without moving authority. Record source/binary hashes; no historical ownership inference.",
+        "test": "github.com/Chaebin-Park/naru/internal/status/TestProcessCompletionStatus"
+      }
+    ],
+    "limitations": [
+      "Prerequisite: close W1 only after independent review and exact-source native 95-leaf/repetition acceptance. W2 activates both callers, record/status/CLI semantics, tests and documentation as one coherent commit boundary. Require all 102 expanded W2 native leaves and eight ten-repeat leaves, retained W1 evidence, actual predecessor-binary reason rejection and full code-v1 verification before closure. No new dependencies, platform expansion, automatic recovery, stale-PID cleanup, hostile-process containment, tool identity or user-desktop interaction. Keep paired user docs and Unreleased changes; historical receipts gain no new ownership guarantee. Arbitrarily delayed writers can delay joined API return, so native cleanup deadlines do not promise a universal total-return bound. Actual keyboard Ctrl-C remains unverified."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
