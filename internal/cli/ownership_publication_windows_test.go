@@ -31,8 +31,28 @@ func TestWindowsOwnershipPublicationRead(t *testing.T) {
 			ownershipCheck(t, syscall.CloseHandle(h))
 		}
 	})
+	var held syscall.ByHandleFileInformation
+	ownershipCheck(t, syscall.GetFileInformationByHandle(h, &held))
+	t.Logf("exclusive handle=%#x volume=%#x index=%#x:%#x", h, held.VolumeSerialNumber, held.FileIndexHigh, held.FileIndexLow)
 	calls := 0
-	_, err = ownershipReadIdentity(func() ([]byte, error) { calls++; return read() }, time.Now())
+	_, err = ownershipReadIdentity(func() ([]byte, error) {
+		calls++
+		data, readErr := read()
+		t.Logf("locked read: calls=%d closed=%t bytes=%d error=%T %v", calls, closed, len(data), readErr, readErr)
+		if readErr == nil {
+			// Retain native file identity if an open unexpectedly bypasses sharing.
+			probe, probeErr := syscall.CreateFile(nativePath, syscall.GENERIC_READ, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, syscall.FILE_ATTRIBUTE_NORMAL, 0)
+			t.Logf("direct read open: handle=%#x error=%T %v", probe, probeErr, probeErr)
+			if probeErr == nil {
+				var reopened syscall.ByHandleFileInformation
+				infoErr := syscall.GetFileInformationByHandle(probe, &reopened)
+				closeErr := syscall.CloseHandle(probe)
+				t.Logf("reopened volume=%#x index=%#x:%#x info_error=%v close_error=%v", reopened.VolumeSerialNumber, reopened.FileIndexHigh, reopened.FileIndexLow, infoErr, closeErr)
+				ownershipCheck(t, errors.Join(infoErr, closeErr))
+			}
+		}
+		return data, readErr
+	}, time.Now())
 	if !errors.Is(err, syscall.Errno(32)) || calls != 1 {
 		t.Fatalf("sharing must preserve the original deadline: calls=%d error=%v", calls, err)
 	}

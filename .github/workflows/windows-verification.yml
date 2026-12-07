@@ -156,8 +156,17 @@ jobs:
           go-version: '1.23.12'
           cache: false
       - name: Verify bounded identity publication under native file sharing
-        shell: bash
-        run: go test -count=1 -timeout=1m -v ./internal/cli -run '^TestWindowsOwnershipPublicationRead$'
+        shell: pwsh
+        run: |
+          $evidence = Join-Path $env:RUNNER_TEMP 'windows-product-w2'
+          New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+          # Compare both fixtures on the same native worker and retain failures.
+          go test -count=1 -timeout=1m -json ./internal/runner -run '^TestWindowsJobSetupFailures$/^publication-sharing-is-pending$' | Tee-Object -FilePath "$evidence/publication-runner.jsonl"
+          $runnerExit = $LASTEXITCODE
+          go test -count=1 -timeout=1m -json ./internal/cli -run '^TestWindowsOwnershipPublicationRead$' | Tee-Object -FilePath "$evidence/publication-cli.jsonl"
+          $cliExit = $LASTEXITCODE
+          if ($runnerExit -ne 0) { exit $runnerExit }
+          if ($cliExit -ne 0) { exit $cliExit }
       - name: Accept both owned product callers and predecessor rejection
         shell: pwsh
         run: |
