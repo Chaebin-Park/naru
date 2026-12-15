@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-074",
+  "previous": "NARU-073",
+  "base": "6bad4cc3ee88b05c2edfad5c8455b3853bceb1f0",
+  "status": "active",
+  "plan": {
+    "title": "Build and document naru v0.4.0 with the Go 1.27.5 security update",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Use Go 1.27.5 for release, attestation validation, performance and current Linux CI builds. Align native acceptance and fixtures while retaining Go 1.23.12 compatibility coverage. Require fresh complete analysis and the manifest tests.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestToolArtifactBindingPredecessor"
+      },
+      {
+        "id": "AC-2",
+        "description": "Document v0.4.0 changes, migration and platform limits in both languages. Check the five archives, checksums, source and compiler, and exercise the macOS upgrade from v0.3.0 before publication.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIExecutionLifecycle"
+      }
+    ],
+    "limitations": [
+      "Verify the tagged build and all six attestations before publication. Preserve historical test results and existing tags. Cross-builds alone do not establish runtime support."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
