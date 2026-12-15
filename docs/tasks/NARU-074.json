@@ -3,7 +3,7 @@
   "id": "NARU-074",
   "previous": "NARU-073",
   "base": "6bad4cc3ee88b05c2edfad5c8455b3853bceb1f0",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Build and document naru v0.4.0 with the Go 1.27.5 security update",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Verify the tagged build and all six attestations before publication. Preserve historical test results and existing tags. Cross-builds alone do not establish runtime support."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "2a152ea0d7c19594cc0fdd9787df9b540882186c",
+  "evidence": "b8398843a6912ff71e002bff78b31dbcc3389f5cee9ea026ad1a11cc7b82727c"
 }
