@@ -3,7 +3,7 @@
   "id": "NARU-073",
   "previous": "NARU-072",
   "base": "a437cbfbdf2ef5ecab915400ddfc875e8f46babd",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Bind explicitly declared project tool artifact files",
     "profile": "code-v1",
@@ -88,6 +88,6 @@
       "Opt-in artifact freshness only; no PATH/PATHEXT resolution, version probe, executable discovery, actual-use proof, directory/tool symlink traversal, dependency addition, toolchain installation or release. Tools-only tightens selected-path acquisition while preserving link-text semantics. Eligible hard links are permitted; exclusions are namespace-based rather than inode-wide isolation. Stable-filesystem observations do not establish atomic snapshots, hostile-race containment, guaranteed syscall deadlines or A-to-B-to-A detection. Closure requires fresh complete analysis, all code-v1 checks, independent review, actual identified predecessor/new-binary evidence, and exact-source native Linux Go1.23.12/Go1.27.4 plus Windows Go1.23.12 required run/pass manifests without skips and separately executed capability reports. Preserve existing symlink and Windows launcher obligations. Windows terminal refusal is not approval-freshness proof. Keep English/Korean guides and directly affected behavior, record and verification documentation synchronized. Collect final native and actual-predecessor evidence after the implementation commit; corrections require fresh final-source evidence before verify and close. Native predecessor preparation and batches use the frozen finite manifest budgets."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "47d28bf99f2eff4402007ace58f9576688ea044a",
+  "evidence": "4ccf3931b85a44a2f2912b0633b3e3564099ae464fe0d61c98536a2e9435d70c"
 }
