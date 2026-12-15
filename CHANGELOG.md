@@ -6,6 +6,12 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+### Security
+
+- Build release archives and run current-toolchain CI with Go 1.27.5, including the [JSON processing security fix](https://pkg.go.dev/vuln/GO-2026-7038). Source installations use the local Go compiler.
+
 ### Added
 
 - Bind 1–32 explicit project tool artifact files with `bind.tools`, including eligible files outside input globs. Recheck their bytes and executable metadata before, after and during current evaluation using schema 2 policy `before-after-tool-files-v1`. Tools-only preserves selected link-text semantics; combined symlink binding shares the same read budget. This does not discover or execute tools, attest versions or prove usage. See [tool artifact rules](docs/context-binding.md#explicit-tool-artifact-files).
@@ -153,7 +159,8 @@ First release: the core loop that gates an AI agent's "done" on receipts.
 - Windows needs a POSIX `sh`, and timeouts there do not kill child processes.
 - No baselines, policy index, relay, git hooks or CI templates yet.
 
-[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Chaebin-Park/naru/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Chaebin-Park/naru/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Chaebin-Park/naru/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Chaebin-Park/naru/releases/tag/v0.1.0

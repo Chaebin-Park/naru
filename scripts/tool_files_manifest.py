@@ -28,8 +28,8 @@ BUDGETS = {
     "job_margin_seconds": 300,
 }
 VERSIONS = {
-    "darwin": {"go1.27.4"},
-    "linux": {"go1.23.12", "go1.27.4"},
+    "darwin": {"go1.27.5"},
+    "linux": {"go1.23.12", "go1.27.5"},
     "windows": {"go1.23.12"},
 }
 TEST_NAME = re.compile(

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: ['1.23.12', '1.27.4']
+        go: ['1.23.12', '1.27.5']
     runs-on: ubuntu-24.04
     # Retained work 1800s + symlink 1050s + tool preparation/acceptance 1950s
     # + validation/artifact margin 300s = 5100s.
@@ -29,7 +29,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       - name: Assert native target and record environment
         run: |
@@ -97,7 +97,7 @@ jobs:
           sudo python3 -B scripts/test_linux_cold_status.py --native
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       - name: Build and dogfood all checks
         run: |

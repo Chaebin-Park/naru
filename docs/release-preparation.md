@@ -1,6 +1,8 @@
 # Installation and release preparation
 
-The published [v0.3.0 release](https://github.com/Chaebin-Park/naru/releases/tag/v0.3.0) provides five platform archives and SHA256SUMS from source `54c654b3166491d2fd95b61ea6964d58bf9aa7f5`. Install it with `go install github.com/Chaebin-Park/naru/cmd/naru@v0.3.0`, or download and verify the archive for your platform. [Release run 45143456328](https://github.com/Chaebin-Park/naru/actions/runs/45143456328) built and verified GitHub/Sigstore provenance for all six assets on 2026-11-23. Follow the [release artifact trust policy](release-trust.md) to bind each artifact to the expected workflow, tag and source. This attestation does not provide OS code signing or notarization. Runtime limits are listed below.
+For v0.4.0, see the [upgrade notes](release-notes-v0.4.0.md). Release archives use Go 1.27.5. When building from source, use a compiler with current security fixes.
+
+The historical [v0.3.0 release](https://github.com/Chaebin-Park/naru/releases/tag/v0.3.0) provides five platform archives and SHA256SUMS from source `54c654b3166491d2fd95b61ea6964d58bf9aa7f5`. Install it with `go install github.com/Chaebin-Park/naru/cmd/naru@v0.3.0`, or download and verify the archive for your platform. [Release run 45143456328](https://github.com/Chaebin-Park/naru/actions/runs/45143456328) built and verified GitHub/Sigstore provenance for all six assets on 2026-11-23. Follow the [release artifact trust policy](release-trust.md) to bind each artifact to the expected workflow, tag and source. This attestation does not provide OS code signing or notarization. Runtime limits are listed below.
 
 The candidate preparation procedure below is for subsequent builds. It creates no tag or release; publication is a separate approved step.
 The historical v0.2.0 verification record remains at the end of this document.

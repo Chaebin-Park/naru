@@ -138,7 +138,7 @@ def run(output_dir):
         ).splitlines()
         native = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}.get(platform.system())
         version = subprocess.check_output(["go", "version"], text=True).strip()
-        versions = {"darwin": {"go1.27.4"}, "linux": {"go1.23.12", "go1.27.4"}, "windows": {"go1.23.12"}}
+        versions = {"darwin": {"go1.27.5"}, "linux": {"go1.23.12", "go1.27.5"}, "windows": {"go1.23.12"}}
         if target != host or arch != host_arch or host != native or version.split()[2] not in versions.get(host, set()):
             raise ValueError("acceptance requires the approved native Go toolchain")
         if os.environ.get("GOTOOLCHAIN") != "local":

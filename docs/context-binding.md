@@ -1,6 +1,6 @@
 # Declared execution dependencies
 
-The development version accepts optional `bind` on each check or surface, including entries in a local pack. Configuration stays version 1. Omitting `bind` preserves unbound definitions, input hashes, records and launch behavior. Environment values and process platform do not enter unbound evidence. There is no pack-wide binding inheritance.
+NARU v0.4.0 accepts optional `bind` on each check or surface, including entries in a local pack. Configuration stays version 1. Omitting `bind` preserves unbound definitions, input hashes, records and launch behavior. Environment values and process platform do not enter unbound evidence. There is no pack-wide binding inheritance.
 
 ```yaml
 checks:

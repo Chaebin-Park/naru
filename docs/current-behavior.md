@@ -6,7 +6,7 @@ Terms: [glossary](glossary.md). Live agent evidence: [verification](verification
 
 ## Explicit tool artifact binding (NARU-073)
 
-The development version accepts per-check/surface `bind.tools: [{path: tools/checker}]` with `version: 1`, alone or with environment, platform and symlink binding. Declare 1–32 eligible project-root regular files, including files outside input globs. Their complete content and executable metadata enter before/after/current observations under `before-after-tool-files-v1`. This is artifact freshness, not executable lookup, version attestation or proof of actual use. `requires.tools` is unchanged.
+NARU v0.4.0 accepts per-check/surface `bind.tools: [{path: tools/checker}]` with `version: 1`, alone or with environment, platform and symlink binding. Declare 1–32 eligible project-root regular files, including files outside input globs. Their complete content and executable metadata enter before/after/current observations under `before-after-tool-files-v1`. This is artifact freshness, not executable lookup, version attestation or proof of actual use. `requires.tools` is unchanged.
 
 Strict native spelling, portable paths, inventory exclusions and plain ancestors apply to tools and selected entries. Tool symlinks and nested repositories reject; eligible hard links are allowed. Selected inputs, bound targets and tools share one 512 MiB observation budget, including repeated roles. Tools alone preserves selected link-text semantics; explicit combined symlink mode binds eligible targets. File counts remain selected-only, and empty selections remain unsatisfied. Earlier modes retain their encodings when tools are omitted.
 
@@ -14,7 +14,7 @@ Before denial persists before log I/O and prevents launch; after/current failure
 
 ## Symlink file dependencies (NARU-072)
 
-The development version accepts per-check/surface `bind.symlinks: in-root-files`, alone or with public execution context. Selected links bind one eligible in-project regular target's bytes and executable metadata, including targets outside input globs. Default and env/platform-only hashing retain their existing contracts. Opted-in paths must satisfy exact entry spelling, plain-ancestor and portable-name rules; excluded/private targets, chains, nested repositories and unsupported types are rejected before content open. Fixed path, link and content-read bounds also apply to ordinary selected files.
+NARU v0.4.0 accepts per-check/surface `bind.symlinks: in-root-files`, alone or with public execution context. Selected links bind one eligible in-project regular target's bytes and executable metadata, including targets outside input globs. Default and env/platform-only hashing retain their existing contracts. Opted-in paths must satisfy exact entry spelling, plain-ancestor and portable-name rules; excluded/private targets, chains, nested repositories and unsupported types are rejected before content open. Fixed path, link and content-read bounds also apply to ordinary selected files.
 
 Input/exclusion globs now preserve literal UTF-8 spelling instead of re-encoding individual bytes. This corrects selection for Unicode patterns in both default and bound modes, including exclusion of indirect targets. Matching remains case-sensitive and performs no Unicode normalization; unchanged selections retain the existing default hash contract.
 
@@ -22,7 +22,7 @@ Schema 2 uses `before-after-symlink-files-v1`. Before denial is durable `not-run
 
 ## Owned Windows product execution (NARU-069)
 
-The development version connects both checks and extractors on Windows amd64
+NARU v0.4.0 connects both checks and extractors on Windows amd64
 to the creation-time-owned launcher, without an uncontained fallback. Actual
 exit status, transport errors, natural completion and cleanup certainty stay
 separate. A five-second natural drain with remaining members records
@@ -53,7 +53,7 @@ failures. Cross-vet is not runtime evidence. See the [launcher contract and veri
 
 ## Public context binding (NARU-066)
 
-The development version adds optional per-check/surface `bind`, including pack entries, with strict finite public environment allowlists and process OS/architecture selectors. Unbound definitions, digests, records and diagnostic behavior remain unchanged. Both launchers use the environment captured for their before observation; after/current observations capture fresh context. Bound local evidence uses schema 2 `before-after-public-context-v1`, and expected-policy mismatch blocks before pass. Context denial is durable `not-run` without prerequisite metadata; failures cannot reuse old success.
+NARU v0.4.0 adds optional per-check/surface `bind`, including pack entries, with strict finite public environment allowlists and process OS/architecture selectors. Unbound definitions, digests, records and diagnostic behavior remain unchanged. Both launchers use the environment captured for their before observation; after/current observations capture fresh context. Bound local evidence uses schema 2 `before-after-public-context-v1`, and expected-policy mismatch blocks before pass. Context denial is durable `not-run` without prerequisite metadata; failures cannot reuse old success.
 
 Baseline/policy approval revalidates bound freshness. Context failures cannot publish ready surface snapshots. Bound relay is rejected before export, authority changes and pending/accepted decisions, with submission admission repeated after copy. Pure policy definitions and semantic surface digests remain separate from observed values. See [public context binding](context-binding.md) for bounds, Windows rules, privacy and limits. Native context verification and predecessor-binary rejection require their own evidence; historical platform results below do not establish them.
 

@@ -244,7 +244,7 @@ class ToolAcceptanceBatchTests(unittest.TestCase):
         if reuse:
             supplied.write_text(json.dumps(self.predecessor), encoding="utf-8")
         with patch.object(native, "check_source", side_effect=source), \
-                patch.object(native, "native_toolchain", return_value=("linux", "amd64", "go version go1.27.4 linux/amd64")), \
+                patch.object(native, "native_toolchain", return_value=("linux", "amd64", "go version go1.27.5 linux/amd64")), \
                 patch.object(native.platform, "platform", return_value="synthetic-linux"), \
                 patch.object(native, "prepare_predecessor", return_value=self.predecessor) as prepare, \
                 patch.object(native, "verify_predecessor", side_effect=identity), \
@@ -318,7 +318,7 @@ class ToolPredecessorIdentityTests(unittest.TestCase):
             self.assertEqual(env["NARU_TOOL_PREDECESSOR_SHA256"], self.metadata["sha256"])
             for key, value in (("schema", True), ("source", "0" * 40), ("tree", "0" * 40),
                                ("worktree_status", "dirty"), ("host", "windows"),
-                               ("sha256", "0" * 64), ("go", "go version go1.27.4 linux/amd64"),
+                               ("sha256", "0" * 64), ("go", "go version go1.27.5 linux/amd64"),
                                ("build_info", "unverified")):
                 metadata = dict(self.metadata, **{key: value})
                 with self.subTest(key=key), self.assertRaises(ValueError):

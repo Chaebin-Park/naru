@@ -254,7 +254,7 @@ class SymlinkCapabilityBatchTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, capability_exit if capability else 0)
 
         system = {"linux": "Linux", "darwin": "Darwin", "windows": "Windows"}[host]
-        version = "go1.27.4" if host == "darwin" else "go1.23.12"
+        version = "go1.27.5" if host == "darwin" else "go1.23.12"
         with patch.dict(os.environ, {"GOTOOLCHAIN": "local"}), \
                 patch.object(native, "check_source", side_effect=source), \
                 patch.object(native, "requirements", return_value=self.required), \

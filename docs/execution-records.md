@@ -101,7 +101,7 @@ cancellation after terminal publication cannot rewrite it.
 
 ### Incomplete Windows process completion
 
-In the development version, both Windows amd64 callers use the
+In v0.4.0, both Windows amd64 callers use the
 [owned native launcher](windows-launcher.md#product-integration-w2). Remaining job
 members at the five-second natural-drain boundary produce `process_incomplete`.
 The original known shell exit is retained, but even `pass`/0 cannot satisfy status,

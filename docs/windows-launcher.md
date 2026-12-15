@@ -1,8 +1,8 @@
 # Native Windows launcher
 
 NARU-067 (W1) introduced this launcher without connecting it to product callers.
-NARU-069 (W2) connects both checks and extractors on Windows amd64 in the
-development version. The historical W1 results below certify the named launcher
+NARU-069 (W2) connects both checks and extractors on Windows amd64 in
+v0.4.0. The historical W1 results below certify the named launcher
 snapshot; product integration has separate acceptance requirements. Cross-vet
 and the earlier Job Object experiment do not constitute native acceptance.
 
