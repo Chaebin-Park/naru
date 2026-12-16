@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-076",
+  "previous": "NARU-075",
+  "base": "719570c276c9e1c75f857f0044fba40c989a408f",
+  "status": "active",
+  "plan": {
+    "title": "Check Windows interruption recovery and prepare v0.4.1",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Exercise a new check and extraction after isolated Windows console interruption, preserve the evidence of blocked retries and verify the documented manual move and rerun. Confirm timeout and descendant handling on the exact Windows source.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestCLIExecutionLifecycle"
+      },
+      {
+        "id": "AC-2",
+        "description": "Document the diagnostic changes and evidence limits in both languages. Verify the v0.4.0 upgrade, five archives and checksums before publication.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestProcessCleanupUncertainty"
+      }
+    ],
+    "limitations": [
+      "The remote console test uses CTRL_C_EVENT. Record keyboard testing separately. Verify six attestations against the tagged source before publication."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
