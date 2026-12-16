@@ -6,6 +6,12 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- Prepare production verification kits online and verify them offline with `scripts/offline-release.py`. Require an independently authenticated root fingerprint and verify all six subjects before exporting the checked files.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added
@@ -171,7 +177,8 @@ First release: the core loop that gates an AI agent's "done" on receipts.
 - Windows needs a POSIX `sh`, and timeouts there do not kill child processes.
 - No baselines, policy index, relay, git hooks or CI templates yet.
 
-[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Chaebin-Park/naru/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Chaebin-Park/naru/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Chaebin-Park/naru/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Chaebin-Park/naru/compare/v0.3.0...v0.4.0

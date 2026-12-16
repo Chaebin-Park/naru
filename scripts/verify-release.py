@@ -106,10 +106,15 @@ def main(argv=None):
         print("Release verification failed: artifact and bundle must be existing regular files.",
               file=sys.stderr)
         return 2
+    return verify(args, artifact, bundle)
+
+
+def verify(args, artifact, bundle, *, root=None, env=None, gh="gh", cwd=None):
+    """Share production policy with the offline kit without adding CLI overrides."""
     workflow = "release-attestation-validation.yml" if args.validation else "release.yml"
     ref = VALIDATION_REF if args.validation else "refs/tags/" + args.version
     command = [
-        "gh", "attestation", "verify", artifact,
+        gh, "attestation", "verify", artifact,
         "--repo", REPOSITORY,
         "--cert-identity", f"https://github.com/{REPOSITORY}/.github/workflows/{workflow}@{ref}",
         "--cert-oidc-issuer", ISSUER,
@@ -119,13 +124,17 @@ def main(argv=None):
     ]
     if bundle is not None:
         command.extend(["--bundle", bundle])
+    if root is not None:
+        if bundle is None or args.validation:
+            raise ValueError("offline verification requires a production bundle")
+        command.extend(["--custom-trusted-root", root])
     try:
         # Spool to a private temporary file so subprocess capture cannot consume
         # unbounded memory. Only the bounded result of a successful gh is parsed.
         with tempfile.TemporaryFile() as output:
             result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=output,
                                     stderr=subprocess.DEVNULL, timeout=TIMEOUT_SECONDS,
-                                    check=False)
+                                    check=False, env=env, cwd=cwd)
             if result.returncode != 0:
                 print("Release verification failed: gh exited with status "
                       f"{result.returncode}.", file=sys.stderr)
@@ -141,7 +150,8 @@ def main(argv=None):
     except ValueError as error:
         print(f"Release verification failed: {error}.", file=sys.stderr)
         return 1
-    print(f"Verified release provenance and repository ID {REPOSITORY_ID} ({count} certificates).")
+    if root is None:
+        print(f"Verified release provenance and repository ID {REPOSITORY_ID} ({count} certificates).")
     return 0
 
 

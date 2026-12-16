@@ -4,6 +4,10 @@ This document preserves the NARU-006 baseline from 2026-11-04 and dated addition
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 
+## Offline release verification (NARU-078)
+
+From v0.6.0 the [offline release scripts](offline-release.md) prepare a 13-file transfer directory and verify six production subjects using an independently authenticated root digest, version and commit. Archive contents and online verifier arguments are unchanged.
+
 ## Go component inventories (NARU-077)
 
 Beginning with v0.5.0, platform archives contain seven files including [the Go inventory](release-trust.md#go-component-inventory). Consumers with a six-member allowlist must add `GO-COMPONENTS.json` for these archives. CLI configuration and receipts are unchanged.

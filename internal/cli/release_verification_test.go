@@ -14,6 +14,15 @@ import (
 )
 
 func TestReleaseVerification(t *testing.T) {
+	runReleaseTests(t, "test_verify_release.py")
+}
+
+func TestOfflineReleaseKit(t *testing.T) {
+	runReleaseTests(t, "test_offline_release.py")
+}
+
+func runReleaseTests(t *testing.T, script string) {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("verifier subprocess fixture uses a POSIX executable script")
 	}
@@ -24,7 +33,7 @@ func TestReleaseVerification(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	// #nosec G204 -- Fixed repository-owned tests use synthetic output and a test-owned verifier.
-	output, err := exec.CommandContext(ctx, python, "-B", "../../scripts/test_verify_release.py").CombinedOutput()
+	output, err := exec.CommandContext(ctx, python, "-I", "-B", "../../scripts/"+script).CombinedOutput()
 	if err != nil {
 		t.Fatalf("release verification: %v\n%s", err, output)
 	}

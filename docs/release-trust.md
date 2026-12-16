@@ -97,12 +97,14 @@ and any partial output is discarded. Diagnostics omit raw verifier output and
 local paths. There are no identity overrides or extra verifier arguments.
 [GitHub CLI verification flags](https://cli.github.com/manual/gh_attestation_verify)
 
-`--bundle` does not establish offline network isolation. This helper does not
-distribute or accept custom trusted roots; it relies on the trusted CLI's
-GitHub/Sigstore verification and trust material. An offline kit and a run with
-networking blocked remain separate work. GitHub's offline procedure requires
-independently trusted root material and describes the limits of later
-revocation discovery.
+The online helper's `--bundle` option alone does not establish offline verification.
+For disconnected hosts, use the [offline kit procedure](offline-release.md)
+([한국어](offline-release.ko.md)). It requires a fresh authenticated Public Good
+export on a trusted connected host and a separately approved fingerprint.
+The reviewed [gh 2.96.0 export implementation](https://github.com/cli/cli/blob/b300f2ec7ec9dc9addc39b2ad88c54097ded7ca0/pkg/cmd/attestation/trustedroot/trustedroot.go)
+orders Public Good before GitHub. Other versions require review before use.
+The kit shares the production verifier and cannot select validation mode.
+Later revocations are invisible until trusted materials are refreshed.
 [Offline verification guidance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline)
 
 | Evidence | Required decision |
