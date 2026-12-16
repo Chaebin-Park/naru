@@ -1,6 +1,6 @@
 # Installation and release preparation
 
-For v0.4.0, see the [upgrade notes](release-notes-v0.4.0.md). Release archives use Go 1.27.5. When building from source, use a compiler with current security fixes.
+For v0.5.0, see the [upgrade notes](release-notes-v0.5.0.md). Release archives use Go 1.27.5. When building from source, use a compiler with current security fixes.
 
 The historical [v0.3.0 release](https://github.com/Chaebin-Park/naru/releases/tag/v0.3.0) provides five platform archives and SHA256SUMS from source `54c654b3166491d2fd95b61ea6964d58bf9aa7f5`. Install it with `go install github.com/Chaebin-Park/naru/cmd/naru@v0.3.0`, or download and verify the archive for your platform. [Release run 45143456328](https://github.com/Chaebin-Park/naru/actions/runs/45143456328) built and verified GitHub/Sigstore provenance for all six assets on 2026-11-23. Follow the [release artifact trust policy](release-trust.md) to bind each artifact to the expected workflow, tag and source. This attestation does not provide OS code signing or notarization. Runtime limits are listed below.
 
@@ -9,7 +9,9 @@ The historical v0.2.0 verification record remains at the end of this document.
 
 ## Candidate preparation
 
-Use an already installed Go 1.23+ toolchain, Python 3 and POSIX shell. From a clean committed checkout:
+Build on Linux or macOS (amd64 or arm64) with Git, Go 1.23+, Python 3 and a POSIX shell. Set `NARU_RELEASE_GO` to an absolute executable path to select the compiler. Otherwise the scripts resolve Go from PATH at startup. Selection failures stop the build. The candidate contains five binaries, five matching `<binary>.components.json` files, five metadata files and a manifest with 15 entries.
+
+From a clean committed checkout:
 
 ```sh
 sh scripts/prepare-candidate.sh /tmp/naru-candidate-UNIQUE
@@ -40,7 +42,8 @@ revision, version and checksums agree before creating the output directory.
 The destination must be new, absolute and outside the checkout, with an
 existing parent directory. The output contains four Unix tarballs, one Windows
 ZIP and a checksum manifest. Each archive contains its platform executable and
-`LICENSE`, `REVISION`, `VERSION`, `TOOLCHAIN` and `BUILD_SETTINGS`.
+`LICENSE`, `REVISION`, `VERSION`, `TOOLCHAIN` and `BUILD_SETTINGS`, plus [`GO-COMPONENTS.json`](release-trust.md#go-component-inventory).
+The packager builds its inspector from the committed `cmd/releaseinventory/main.go` blob and regenerates the inventory from a private snapshot without launching target binaries. A mismatch stops packaging before output creation. The packager reads back all seven members from each archive before writing the five archive hashes.
 If packaging fails after creating the directory, keep it for diagnosis and
 retry with a new path. These archives share the recorded source commit.
 Bitwise reproducibility across independent builds has not been verified.

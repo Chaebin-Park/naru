@@ -187,3 +187,11 @@ Both comparisons rejected the genuine certificate with exit 1 and no success
 output. The shipped helper has no expected-ID override. These checks used
 the installed CLI's normal trust material; they did not establish offline
 operation, sign new artifacts, or run the updated signing workflows.
+
+## Go component inventory
+
+For v0.5.0 and later, first authenticate the archive and checksum manifest as described above and compare the archive digest. After extraction, compare the SHA-256 of `naru` or `naru.exe` with `binary.sha256` in `GO-COMPONENTS.json`. The archive attestation covers this member. There is no separate inventory signature. Earlier releases including v0.3.0 and v0.4.1 remain unchanged and their provenance does not require an inventory.
+
+Schema 1 records the target, compiler, selected build settings and contributing Go modules from the binary. A dependency's `h1:` sum covers module content. A versioned replacement carries its effective sum under `replace`. The main module remains `(devel)`. The packager supplies the requested version and revision separately. They cannot establish the injected CLI version or source identity on their own.
+
+The same executable bytes and explicit inputs produce identical inventory bytes. Archive reproducibility and foreign-platform runtime support require separate evidence. The Go decoder can omit unknown records or overwrite repeated raw fields. The inventory describes decoded fields only. It does not cover a full SBOM, licenses or vulnerability clearance. Filtering build settings does not scan a binary for secrets.

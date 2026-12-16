@@ -93,7 +93,9 @@ func TestReleaseVerificationWorkflowContract(t *testing.T) {
 			actions := map[string]bool{}
 			var runs string
 			verificationSteps := 0
+			var sequence []releaseStep
 			for _, step := range job.Steps {
+				sequence = append(sequence, releaseStep{step.Uses, step.Run, step.Shell, step.If, step.ContinueOnError})
 				if step.Uses != "" {
 					actions[step.Uses] = true
 				}
@@ -114,6 +116,30 @@ func TestReleaseVerificationWorkflowContract(t *testing.T) {
 					}
 				}
 				runs += step.Run + "\n"
+			}
+			if !orderedRelease(sequence, tc.job) {
+				t.Fatal("required release sequence changed")
+			}
+			for i, step := range sequence {
+				if !strings.Contains(step.run, "scripts/package-release.py") {
+					continue
+				}
+				for _, bad := range []string{"set +e\n" + step.run, step.run + " || true", strings.Replace(step.run, "python3", "false || python3", 1)} {
+					changed := append([]releaseStep(nil), sequence...)
+					changed[i].run = bad
+					if orderedRelease(changed, tc.job) {
+						t.Fatal("accepted masked packaging")
+					}
+				}
+				changed := append([]releaseStep(nil), sequence...)
+				changed[i].condition = "always()"
+				if orderedRelease(changed, tc.job) {
+					t.Fatal("accepted bypass condition")
+				}
+				changed[i], changed[i+1] = sequence[i+1], step
+				if orderedRelease(changed, tc.job) {
+					t.Fatal("accepted premature attestation")
+				}
 			}
 			if verificationSteps != 1 {
 				t.Fatal("expected one required shared verification step")
@@ -165,4 +191,58 @@ func TestReleaseVerificationWorkflowContract(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The two signing workflows have a deliberately small, reviewed Bash sequence.
+type releaseStep struct {
+	uses, run, shell, condition string
+	optional                    bool
+}
+
+func orderedRelease(steps []releaseStep, job string) bool {
+	prefix := `version="${GITHUB_REF#refs/tags/}"
+[[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+`
+	dir, arg := "naru-release", `"$version"`
+	if job == "validate" {
+		prefix, dir, arg = "", "naru-attestation-validation", "v0.0.0"
+	}
+	script := prefix + `[[ "$APPROVED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+test "$APPROVED_SOURCE" = "$GITHUB_SHA"
+test "$APPROVED_SOURCE" = "$GITHUB_WORKFLOW_SHA"
+test "$APPROVED_SOURCE" = "$(git rev-parse HEAD)"
+PACKAGE_DIR="$RUNNER_TEMP/` + dir + `"
+echo "PACKAGE_DIR=$PACKAGE_DIR" >> "$GITHUB_ENV"
+python3 -B scripts/package-release.py "$PACKAGE_DIR" ` + arg + `
+(cd "$PACKAGE_DIR" && sha256sum -c SHA256SUMS)`
+	var actions []string
+	for _, step := range steps {
+		if step.optional || step.condition != "" {
+			return false
+		}
+		switch {
+		case strings.HasPrefix(step.uses, "actions/checkout@"):
+			actions = append(actions, "checkout")
+		case strings.HasPrefix(step.uses, "actions/setup-go@"):
+			actions = append(actions, "compiler")
+		case step.shell == "bash" && strings.TrimSpace(step.run) == script:
+			actions = append(actions, "package")
+		case strings.HasPrefix(step.uses, "actions/attest@"):
+			actions = append(actions, "attest")
+		case strings.Contains(step.run, "scripts/verify-release.py"):
+			if strings.Contains(step.run, "set +e") || strings.Contains(step.run, "|| true") || strings.Contains(step.run, "scripts/package-release.py") || strings.Contains(step.run, "sha256sum -c") {
+				return false
+			}
+			actions = append(actions, "verify")
+		case strings.HasPrefix(step.uses, "actions/upload-artifact@"):
+			actions = append(actions, "upload")
+		default:
+			return false
+		}
+	}
+	expected := "checkout compiler package attest verify"
+	if job == "build" {
+		expected += " upload"
+	}
+	return strings.Join(actions, " ") == expected
 }

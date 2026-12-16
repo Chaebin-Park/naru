@@ -6,6 +6,12 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
+### Added
+
+- Include `GO-COMPONENTS.json` in each platform archive. The inventory records the executable SHA-256, target, Go compiler, selected settings and contributing modules. Packaging checks each inventory against the binary and reads back all seven members before writing checksums.
+
 ## [0.4.1] - 2026-12-16
 
 ### Changed
@@ -165,7 +171,8 @@ First release: the core loop that gates an AI agent's "done" on receipts.
 - Windows needs a POSIX `sh`, and timeouts there do not kill child processes.
 - No baselines, policy index, relay, git hooks or CI templates yet.
 
-[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Chaebin-Park/naru/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Chaebin-Park/naru/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Chaebin-Park/naru/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Chaebin-Park/naru/compare/v0.2.0...v0.3.0

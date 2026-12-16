@@ -2,6 +2,10 @@
 
 import argparse
 import hashlib
+import io
+import json
+import os
+import shutil
 from pathlib import Path
 import re
 import stat
@@ -26,57 +30,165 @@ def binary_name(system, architecture):
     return f"naru-{system}-{architecture}{extension}"
 
 
-def checksums(directory, names):
-    return "".join(
-        f"{hashlib.sha256((directory / name).read_bytes()).hexdigest()}  {name}\n"
-        for name in sorted(names)
-    )
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
 
 
-def validate_candidate(candidate, revision, version):
-    names = set(METADATA) | {binary_name(*platform) for platform in PLATFORMS}
-    if {entry.name for entry in candidate.iterdir()} != names | {CHECKSUMS}:
-        raise ValueError("candidate must contain exactly the expected binaries and metadata")
-    for name in names | {CHECKSUMS}:
-        info = (candidate / name).lstat()
+def checksums(files):
+    return "".join(f"{digest(files[name])}  {name}\n" for name in sorted(files)).encode("ascii")
+
+
+def capture(path):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_size:
-            raise ValueError(f"candidate entry must be a nonempty regular file: {name}")
-    if (candidate / "REVISION").read_text(encoding="ascii") != revision + "\n":
+            raise ValueError(f"expected nonempty regular file: {path.name}")
+        data = stream.read()
+        if len(data) != info.st_size:
+            raise ValueError("incomplete file")
+        return data
+
+
+def toolchain():
+    go = os.environ.get("NARU_RELEASE_GO", shutil.which("go"))
+    if not go or not os.path.isabs(go) or not os.access(go, os.X_OK):
+        raise ValueError("absolute Go executable required")
+    env = dict(os.environ, NARU_RELEASE_GO=go, GOENV="off", GOFLAGS="", GOWORK="off",
+               GOTOOLCHAIN="local", GIT_NO_REPLACE_OBJECTS="1")
+    for key in ("GOROOT", "GOOS", "GOARCH", "GO111MODULE"):
+        env.pop(key, None)
+    compiler, system, arch = subprocess.check_output(
+        [go, "env", "GOVERSION", "GOHOSTOS", "GOHOSTARCH"], env=env, text=True, timeout=10
+    ).splitlines()
+    expected = f"go version {compiler} {system}/{arch}\n".encode("ascii")
+    if subprocess.check_output([go, "version"], env=env, timeout=10) != expected:
+        raise ValueError("unexpected compiler host")
+    return env, compiler, system, arch, expected
+
+
+def build_validator(root, revision, private, tools):
+    env, _, system, arch, _ = tools
+
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root,
+                                       env=env, timeout=10)
+
+    path = "cmd/releaseinventory/main.go"
+    entry = git("ls-tree", "-z", "--full-tree", revision, "--", path)
+    match = re.fullmatch(rb"100(?:644|755) blob ([0-9a-f]{40})\tcmd/releaseinventory/main\.go\0", entry)
+    if not match:
+        raise ValueError("expected a committed regular inventory validator")
+    oid = match[1].decode("ascii")
+    source = git("cat-file", "blob", oid)
+    if len(source) != int(git("cat-file", "-s", oid)):
+        raise ValueError("incomplete validator source")
+    (private / "main.go").write_bytes(source)
+    helper = private / "releaseinventory"
+    subprocess.run([env["NARU_RELEASE_GO"], "build", "-trimpath", "-buildvcs=false",
+                    "-o", str(helper), "main.go"], cwd=private, check=True, timeout=90,
+                   env=dict(env, GOOS=system, GOARCH=arch, CGO_ENABLED="0", GO111MODULE="off"))
+    return helper
+
+
+def validate_candidate(candidate, revision, version, helper, tools):
+    binaries = {binary_name(*target) for target in PLATFORMS}
+    names = set(METADATA) | binaries | {name + ".components.json" for name in binaries}
+    if {entry.name for entry in candidate.iterdir()} != names | {CHECKSUMS}:
+        raise ValueError("candidate must contain exactly the expected binaries, inventories and metadata")
+    files = {name: capture(candidate / name) for name in names}
+    if files["REVISION"] != (revision + "\n").encode("ascii"):
         raise ValueError("candidate revision changed during build")
-    if (candidate / "VERSION").read_text(encoding="ascii") != version + "\n":
-        raise ValueError("candidate version does not match the requested version")
-    if (candidate / CHECKSUMS).read_text(encoding="ascii") != checksums(candidate, names):
+    if files["VERSION"] != (version + "\n").encode("ascii") or files["TOOLCHAIN"] != tools[-1]:
+        raise ValueError("unexpected version or toolchain")
+    if capture(candidate / CHECKSUMS) != checksums(files):
         raise ValueError("candidate checksum manifest does not match candidate files")
+    with tempfile.TemporaryDirectory() as temp:
+        for system, arch in PLATFORMS:
+            name = binary_name(system, arch)
+            binary = Path(temp) / name
+            binary.write_bytes(files[name])
+            report = subprocess.check_output(
+                [str(helper), "--binary", str(binary), "--target", f"{system}/{arch}",
+                 "--revision", revision, "--version", version, "--go-version", tools[1]], timeout=10)
+            if (report != files[name + ".components.json"] or
+                    json.loads(report)["binary"]["sha256"] != digest(files[name])):
+                raise ValueError("component inventory mismatch")
+    return files
 
 
-def archive_identity(info):
-    info.uid = info.gid = 0
-    info.uname = info.gname = ""
-    return info
+def mode(name):
+    return 0o755 if name in ("naru", "naru.exe") else 0o644
 
 
-def package(candidate, output, revision, version):
-    validate_candidate(candidate, revision, version)
-    output.mkdir()  # Exclusive even if another invocation built the same release.
-    archive_names = []
-    for system, architecture in PLATFORMS:
-        base = f"naru_{version[1:]}_{system}_{architecture}"
-        binary = candidate / binary_name(system, architecture)
-        members = [(candidate / name, name) for name in METADATA]
-        if system == "windows":
-            archive = output / f"{base}.zip"
-            with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
-                for source, name in [(binary, "naru.exe"), *members]:
-                    bundle.write(source, name)
-        else:
-            archive = output / f"{base}.tar.gz"
-            with archive.open("xb") as stream:
-                with tarfile.open(fileobj=stream, mode="w:gz") as bundle:
-                    for source, name in [(binary, "naru"), *members]:
-                        bundle.add(source, arcname=name, recursive=False, filter=archive_identity)
-        archive_names.append(archive.name)
-    with (output / CHECKSUMS).open("x", encoding="ascii", newline="\n") as manifest:
-        manifest.write(checksums(output, archive_names))
+def write_archive(path, members):
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(path, "x") as bundle:
+            for name, data in members.items():
+                info = zipfile.ZipInfo(name)
+                info.create_system = 3
+                info.external_attr = (stat.S_IFREG | mode(name)) << 16
+                bundle.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    else:
+        with path.open("xb") as stream, tarfile.open(fileobj=stream, mode="w:gz") as bundle:
+            for name, data in members.items():
+                info = tarfile.TarInfo(name)
+                info.size, info.mode = len(data), mode(name)
+                bundle.addfile(info, io.BytesIO(data))
+
+
+def readback(path, data, members):
+    stream = io.BytesIO(data)
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(stream) as bundle:
+            if sorted(bundle.namelist()) != sorted(members):
+                raise ValueError("unexpected ZIP members")
+            for item in bundle.infolist():
+                name = item.filename
+                if (item.orig_filename != name or item.create_system != 3 or
+                        item.external_attr >> 16 != (stat.S_IFREG | mode(name)) or
+                        item.file_size != len(members[name]) or bundle.read(item) != members[name]):
+                    raise ValueError("ZIP payload mismatch")
+    else:
+        with tarfile.open(fileobj=stream, mode="r:gz") as bundle:
+            if sorted(bundle.getnames()) != sorted(members):
+                raise ValueError("unexpected tar members")
+            for item in bundle.getmembers():
+                if (item.type != tarfile.REGTYPE or item.mode != mode(item.name) or
+                        item.uid or item.gid or item.uname or item.gname or
+                        item.size != len(members[item.name]) or
+                        bundle.extractfile(item).read() != members[item.name]):
+                    raise ValueError("tar payload mismatch")
+
+
+def package(candidate, output, revision, version, helper, tools):
+    files = validate_candidate(candidate, revision, version, helper, tools)
+    output.mkdir()
+    expected = {}
+    for system, arch in PLATFORMS:
+        name = binary_name(system, arch)
+        extension = ".zip" if system == "windows" else ".tar.gz"
+        archive = f"naru_{version[1:]}_{system}_{arch}{extension}"
+        members = {"naru.exe" if system == "windows" else "naru": files[name],
+                   **{key: files[key] for key in METADATA},
+                   "GO-COMPONENTS.json": files[name + ".components.json"]}
+        write_archive(output / archive, members)
+        expected[archive] = members
+    if {p.name for p in output.iterdir()} != set(expected):
+        raise ValueError("unexpected release files")
+    archives = {name: capture(output / name) for name in expected}
+    for name, data in archives.items():
+        readback(output / name, data, expected[name])
+    manifest = output / CHECKSUMS
+    stream = manifest.open("xb")
+    try:
+        with stream:
+            stream.write(checksums(archives))
+        if ({p.name for p in output.iterdir()} != set(expected) | {CHECKSUMS} or
+                capture(manifest) != checksums(archives)):
+            raise ValueError("invalid release output")
+    except BaseException:
+        manifest.unlink(missing_ok=True)
+        raise
 
 
 def main():
@@ -99,14 +211,18 @@ def main():
         revision = subprocess.check_output(
             ["git", "--no-replace-objects", "rev-parse", "HEAD"], cwd=root, text=True
         ).strip()
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError("invalid commit")
+        tools = toolchain()
         with tempfile.TemporaryDirectory(prefix="naru-release-") as temporary:
+            helper = build_validator(root, revision, Path(temporary), tools)
             candidate = Path(temporary) / "candidate"
             prepare = Path(__file__).resolve().with_name("prepare-candidate.sh")
             subprocess.run(
-                ["sh", str(prepare), str(candidate), args.version], cwd=root, check=True
+                ["sh", str(prepare), str(candidate), args.version], cwd=root, check=True, env=tools[0]
             )
-            package(candidate, output, revision, args.version)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            package(candidate, output, revision, args.version, helper, tools)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"release packaging failed: {error}\n")
     print(f"Unpublished release archives: {output}")
 

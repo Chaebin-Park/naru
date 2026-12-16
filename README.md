@@ -61,7 +61,9 @@ Use the [Claude Code and Codex examples](examples/agent-hooks/README.md) to conf
 
 Download the archive for your operating system and architecture from the release page. For an attested release, use `scripts/verify-release.py` from a separately reviewed local checkout to verify `SHA256SUMS` and each archive against the approved version, full source commit, workflow identity and immutable repository ID `1443888618`. Then compare the archive's SHA-256 digest with the verified manifest before extracting it. Follow the trust policy to establish the expected inputs independently of the download. [Releases](https://github.com/Chaebin-Park/naru/releases) · [Release trust policy](docs/release-trust.md)
 
-See the [v0.4.1 upgrade notes](docs/release-notes-v0.4.1.md). The table records v0.3.0 coverage reviewed on 2026-12-01. All check commands require POSIX `sh` and the project's own tools.
+Starting with v0.5.0, each verified archive includes `GO-COMPONENTS.json`. Compare its `binary.sha256` with the extracted executable to check the Go module list belongs to that file. See [inventory scope](docs/release-trust.md#go-component-inventory).
+
+See the [v0.5.0 upgrade notes](docs/release-notes-v0.5.0.md). The table records v0.3.0 coverage reviewed on 2026-12-01. All check commands require POSIX `sh` and the project's own tools.
 
 | Platform | Verified scope | Remaining limits |
 | --- | --- | --- |

@@ -16,6 +16,8 @@ if not re.fullmatch(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', sys.a
 PYCODE
 fi
 case "$1" in /*) ;; *) echo 'output directory must be absolute' >&2; exit 64 ;; esac
+go_bin=${NARU_RELEASE_GO-$(command -v go)}
+case "$go_bin" in /*) test -x "$go_bin" ;; *) echo 'absolute Go executable required' >&2; exit 1 ;; esac
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 python3 - "$root" "$1" <<'PYCODE'
@@ -81,16 +83,26 @@ GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local
 export GOENV GOWORK GOFLAGS GOTOOLCHAIN
 printf '%s\n' "$revision" > "$out/REVISION"
 printf '%s\n' "$version" > "$out/VERSION"
-go version > "$out/TOOLCHAIN"
+unset GOROOT GOOS GOARCH GO111MODULE
+"$go_bin" version > "$out/TOOLCHAIN"
+compiler=$("$go_bin" env GOVERSION)
+host_os=$("$go_bin" env GOHOSTOS)
+host_arch=$("$go_bin" env GOHOSTARCH)
+test "$(cat "$out/TOOLCHAIN")" = "go version $compiler $host_os/$host_arch"
+helper="$source_dir/releaseinventory"
+GO111MODULE=off CGO_ENABLED=0 GOOS="$host_os" GOARCH="$host_arch" "$go_bin" build \
+  -trimpath -buildvcs=false -o "$helper" ./cmd/releaseinventory/main.go
 printf '%s\n' 'GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local CGO_ENABLED=0' > "$out/BUILD_SETTINGS"
 for platform in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
   os=${platform%/*}
   arch=${platform#*/}
   name="naru-$os-$arch"
   if [ "$os" = windows ]; then name="$name.exe"; fi
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -mod=readonly -buildvcs=false -trimpath \
+  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" "$go_bin" build -mod=readonly -buildvcs=false -trimpath \
     -ldflags "-X github.com/Chaebin-Park/naru/internal/cli.Version=$version" \
     -o "$out/$name" ./cmd/naru
+  "$helper" --binary "$out/$name" --target "$platform" --revision "$revision" \
+    --version "$version" --go-version "$compiler" > "$out/$name.components.json"
 done
 cp LICENSE "$out/LICENSE"
 python3 - "$out" <<'PY'

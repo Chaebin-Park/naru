@@ -4,6 +4,10 @@ This document preserves the NARU-006 baseline from 2026-11-04 and dated addition
 
 Terms: [glossary](glossary.md). Live agent evidence: [verification](verification.md).
 
+## Go component inventories (NARU-077)
+
+Beginning with v0.5.0, platform archives contain seven files including [the Go inventory](release-trust.md#go-component-inventory). Consumers with a six-member allowlist must add `GO-COMPONENTS.json` for these archives. CLI configuration and receipts are unchanged.
+
 ## Explicit tool artifact binding (NARU-073)
 
 NARU v0.4.0 accepts per-check/surface `bind.tools: [{path: tools/checker}]` with `version: 1`, alone or with environment, platform and symlink binding. Declare 1–32 eligible project-root regular files, including files outside input globs. Their complete content and executable metadata enter before/after/current observations under `before-after-tool-files-v1`. This is artifact freshness, not executable lookup, version attestation or proof of actual use. `requires.tools` is unchanged.
