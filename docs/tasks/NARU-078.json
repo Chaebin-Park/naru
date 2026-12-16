@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-078",
+  "previous": "NARU-077",
+  "base": "28d5bf661235b476b72743739f9a7fc35f4280ad",
+  "status": "active",
+  "plan": {
+    "title": "Prepare and verify offline release kits for v0.6.0",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Prepare exactly six production assets and local bundles with a freshly exported Public Good root. Require a separately authenticated SHA-256, source and tag on import. Reject incomplete exports, substitutions and partial kits.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestOfflineReleaseKit"
+      },
+      {
+        "id": "AC-2",
+        "description": "Reuse production identity and repository ID checks without changing online defaults. Verify all assets and exact manifest before making verified copies available. Exercise real verification under network denial and reject changed bytes and incorrect identity.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerification"
+      },
+      {
+        "id": "AC-3",
+        "description": "Retain six signed subjects and document preparation, protected transfer, offline verification, limitations and refresh in English and Korean.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "The verifier does not enforce operating system isolation or learn about revocations after export. Trust in the reviewed tools and independent approval channel remains required."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
