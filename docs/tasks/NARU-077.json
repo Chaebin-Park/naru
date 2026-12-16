@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "NARU-077",
+  "previous": "NARU-076",
+  "base": "d0fb7f41bdf7b908b7be08b44bb01588180bea99",
+  "status": "active",
+  "plan": {
+    "title": "Add deterministic per-binary Go component inventories to release archives",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Inspect genuine binaries for all five existing targets without execution; validate the executable matrix, compiler metadata, main identity, settings and independently expected dependency identities and checksums.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestReleaseInventoryBinaries"
+      },
+      {
+        "id": "AC-2",
+        "description": "Repeated and relocated inspection is byte-deterministic; independently computed binary hashes change when executable bytes change and invalidate the prior inventory.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestReleaseInventoryDeterminismAndDigest"
+      },
+      {
+        "id": "AC-3",
+        "description": "Enforce exact source/version arguments, selected compiler equality, header and settings policies, privacy filtering, canonical h1 sums and observable decoded-field validation without claiming raw-record auditing.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestReleaseInventoryValidation"
+      },
+      {
+        "id": "AC-4",
+        "description": "Native real replacement builds preserve original and effective identities and independently expected checksums, allow same-path version replacement and reject local replacement.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestReleaseInventoryReplacements"
+      },
+      {
+        "id": "AC-5",
+        "description": "The complete candidate suite runs with the asserted selected compiler, preserves genuine source-isolation regressions, emits five inventories and fifteen checksum entries, preserves arguments and stops on inventory failure.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestPrepareCandidateInventory"
+      },
+      {
+        "id": "AC-6",
+        "description": "The complete packaging suite runs with the asserted selected compiler, uses only the expected committed validator blob, rejects substitutions and mismatches, compares all seven archive payloads with validated bytes and emits exactly five archives plus the final manifest.",
+        "test": "github.com/Chaebin-Park/naru/cmd/releaseinventory/TestPackageReleaseInventory"
+      },
+      {
+        "id": "AC-7",
+        "description": "Structural workflow tests require successful packaging and checksum verification before attestation while preserving six subjects and all repository, signer, source, ref, issuer, predicate, runner, permission and action-pin constraints.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "Compiler metadata and explicit source/version inputs do not independently authenticate source or recover the injected CLI version.",
+      "BuildInfo validation covers exposed fields; the standard decoder can overwrite repeated path/mod records and ignore unknown raw records.",
+      "The inventory is not a complete SBOM, license inventory or vulnerability-clearance statement.",
+      "Published assets through v0.4.1 remain unchanged and contain no inventory.",
+      "Cross-target inspection does not establish foreign-platform runtime support, and deterministic inventories do not establish reproducible archives.",
+      "Shell integration acceptance requires observed non-skipped execution on a declared supported host."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
