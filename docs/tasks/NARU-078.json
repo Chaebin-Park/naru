@@ -3,7 +3,7 @@
   "id": "NARU-078",
   "previous": "NARU-077",
   "base": "28d5bf661235b476b72743739f9a7fc35f4280ad",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Prepare and verify offline release kits for v0.6.0",
     "profile": "code-v1",
@@ -28,6 +28,6 @@
       "The verifier does not enforce operating system isolation or learn about revocations after export. Trust in the reviewed tools and independent approval channel remains required."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "721ec7f145eacfeca0448053d4b6e2c44ea73e00",
+  "evidence": "6d5911819216da012c8f6129dbb4ab178fc941d2907932c1c030906e2a8d5815"
 }
