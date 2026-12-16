@@ -86,6 +86,14 @@ func ownershipLifecycle(t *testing.T, binary, kind, name string) {
 		if !strings.Contains(r.stderr, "manual recovery") || !bytes.Equal(before, ownershipRead(t, root, path)) {
 			t.Fatalf("uncertain retry altered authority: %+v", r)
 		}
+		// This fixture planted the recovery state after all processes exited.
+		// Preserve the exact record outside current state before the fresh retry.
+		const saved = "saved-recovery.json"
+		ownershipCheck(t, os.Rename(filepath.Join(root, path), filepath.Join(root, saved)))
+		ownershipRetry(t, binary, root, kind)
+		if !bytes.Equal(before, ownershipRead(t, root, saved)) {
+			t.Fatal("manual recovery changed the preserved record")
+		}
 		return
 	case "history_preserved":
 		ownershipConfig(t, root, kind, "exit 7", "30s")
@@ -203,6 +211,11 @@ func ownershipLifecycle(t *testing.T, binary, kind, name string) {
 	}
 	// Successful confirmed cleanup permits a fresh real execution without moving
 	// or deleting current authority; the product archives it itself.
+	ownershipRetry(t, binary, root, kind)
+}
+
+func ownershipRetry(t *testing.T, binary, root, kind string) {
+	t.Helper()
 	ownershipConfig(t, root, kind, "printf '{\"schema\":1,\"items\":[]}'", "30s")
 	ownershipInvoke(t, binary, root, 0, ownershipArgs(kind)...)
 	if kind == "check" {

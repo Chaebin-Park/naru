@@ -6,6 +6,8 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
 ### Changed
 
 - Distinguish Unix process group timeouts, permission failures and output drain timeouts in cleanup diagnostics. Uncertain ownership still blocks reuse and retry.
@@ -163,7 +165,8 @@ First release: the core loop that gates an AI agent's "done" on receipts.
 - Windows needs a POSIX `sh`, and timeouts there do not kill child processes.
 - No baselines, policy index, relay, git hooks or CI templates yet.
 
-[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Chaebin-Park/naru/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Chaebin-Park/naru/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Chaebin-Park/naru/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Chaebin-Park/naru/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Chaebin-Park/naru/compare/v0.1.0...v0.2.0

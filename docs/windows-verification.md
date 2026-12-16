@@ -282,3 +282,18 @@ Go batch limits are 12m and 2m. These are failure bounds, not runtime estimates.
 The separate W2 product job retains its 342-minute bound and predecessor pin.
 The task's exact-source native results are required before closure; historical
 Windows results above do not prove NARU-073.
+
+## Windows recovery checks for v0.4.1
+
+For both checks and extractors, the isolated console test now requires a
+successful fresh CLI invocation after the controller verifies cancellation,
+descendant exit and survival of the unrelated process. The timeout cases
+retain the same process and retry checks. A separate fixture plants
+`owner_lost` after a completed run. It checks the manual recovery message and
+byte-for-byte preservation on a refused retry, then moves the record outside
+current state, retries and compares the saved bytes again. Only use the
+[manual procedure](execution-records.md#interrupted-owners-and-manual-recovery)
+after independently confirming that no owner or descendant remains.
+
+The remote test generates a console event. Physical keyboard input remains
+outside its coverage.
