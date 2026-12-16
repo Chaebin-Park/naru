@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-075",
+  "previous": "NARU-074",
+  "base": "d54967e8e7e07fad983ee84f330485e3fd0ba5fe",
+  "status": "active",
+  "plan": {
+    "title": "Diagnose uncertain process cleanup and investigate intermittent extraction failures",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Distinguish group timeout, denied probe and output drain timeout while retaining manual recovery for uncertain cleanup.",
+        "test": "github.com/Chaebin-Park/naru/internal/runner/TestProcessCleanupUncertainty"
+      },
+      {
+        "id": "AC-2",
+        "description": "Exercise baseline and policy extraction separately and concurrently. Keep unexplained failures open if they cannot be reproduced.",
+        "test": "github.com/Chaebin-Park/naru/internal/baseline/TestSymlinkBindingBaseline"
+      }
+    ],
+    "limitations": [
+      "Stress repetitions cannot prove the absence of intermittent failures."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
