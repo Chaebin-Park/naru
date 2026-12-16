@@ -193,16 +193,17 @@ func TestProcessCleanupUncertainty(t *testing.T) {
 		name      string
 		pid       int
 		responses []error
-		want      bool
+		want      string
 	}{
-		{"absent", 123, []error{syscall.ESRCH}, false},
-		{"exits_after_probe", 123, []error{nil, syscall.ESRCH}, false},
-		{"survives", 123, []error{nil}, true},
-		{"permission_denied", 123, []error{syscall.EPERM}, true},
-		{"other_error", 123, []error{syscall.EIO}, true},
-		{"invalid_pid", 0, nil, true},
-		{"init_pid", 1, nil, true},
-		{"negative_pid", -2, nil, true},
+		{"absent", 123, []error{syscall.ESRCH}, ""},
+		{"exits_after_probe", 123, []error{nil, syscall.ESRCH}, ""},
+		{"survives", 123, []error{nil}, "process group still present after"},
+		{"permission_denied", 123, []error{syscall.EPERM}, "process group probe permission denied"},
+		{"access_denied", 123, []error{syscall.EACCES}, "process group probe permission denied"},
+		{"other_error", 123, []error{syscall.EIO}, "process group probe failed"},
+		{"invalid_pid", 0, nil, "invalid process group ID"},
+		{"init_pid", 1, nil, "invalid process group ID"},
+		{"negative_pid", -2, nil, "invalid process group ID"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
@@ -218,8 +219,16 @@ func TestProcessCleanupUncertainty(t *testing.T) {
 				return tc.responses[i]
 			}
 			started := time.Now()
-			if got := waitProcessGroup(tc.pid, probe, 30*time.Millisecond); got != tc.want {
-				t.Fatalf("unresolved=%v want %v", got, tc.want)
+			cause := waitProcessGroup(tc.pid, probe, 30*time.Millisecond)
+			if tc.want == "" {
+				if cause != nil {
+					t.Fatal(cause)
+				}
+			} else {
+				d := decideCompletion(commandResult{exitKnown: true, cleanup: cleanupUncertain, cleanupErr: cause}, nil, false, false)
+				if !errors.Is(d.err, ErrRecovery) || d.inputReason != "owner_lost" || !strings.Contains(d.err.Error(), tc.want) {
+					t.Fatalf("want %q and recovery, got %+v", tc.want, d)
+				}
 			}
 			if time.Since(started) > time.Second {
 				t.Fatal("probe exceeded bound")
@@ -229,6 +238,13 @@ func TestProcessCleanupUncertainty(t *testing.T) {
 			}
 		})
 	}
+	t.Run("output_wait", func(t *testing.T) {
+		r := runPortableCommand(context.Background(), commandSpec{cmd: &exec.Cmd{}}, func(*exec.Cmd) error { return exec.ErrWaitDelay })
+		d := decideCompletion(r, nil, false, false)
+		if !errors.Is(d.err, ErrRecovery) || !errors.Is(d.err, exec.ErrWaitDelay) || d.inputReason != "owner_lost" || !strings.Contains(d.err.Error(), "output drain timed out") {
+			t.Fatalf("missing output timeout or recovery: %+v", d)
+		}
+	})
 }
 
 func TestCancellationRecoveryAcrossProcess(t *testing.T) {

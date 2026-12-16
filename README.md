@@ -55,6 +55,7 @@ Use the [Claude Code and Codex examples](examples/agent-hooks/README.md) to conf
 - Use the repository-local packs for Android, Spring Boot or Web as examples. Each pack requires its own build tools and has documented input and export limits. [Packs](docs/packs.md)
 - Inspect candidate surface diffs before approving a baseline. Human-relayed checks retain their distinct evidence source and validity conditions. [Baselines](docs/baselines.md) · [Relay](docs/relay.md)
 - Keep local check logs and receipts out of version control. If a check is interrupted or reports `owner_lost`, inspect it before clearing state. The v0.4.0 Windows runner distinguishes confirmed cleanup from uncertain ownership; `process_incomplete` remains nonpassing even after confirmed cleanup permits a retry. [Execution records and recovery](docs/execution-records.md)
+- On Unix, cleanup diagnostics distinguish a process group still present after 100 ms, a denied probe, and an output drain timeout. Unconfirmed cleanup still requires manual recovery.
 
 ## Downloads and support
 

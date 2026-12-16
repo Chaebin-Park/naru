@@ -31,7 +31,8 @@ func runPortableCommand(ctx context.Context, spec commandSpec, run func(*exec.Cm
 	if errors.As(err, &exit) || errors.Is(err, exec.ErrWaitDelay) {
 		r.err, r.exitErr = nil, err
 	}
-	if processGroupUnresolved(cmd) || errors.Is(err, exec.ErrWaitDelay) || (runtime.GOOS == "windows" && ctx.Err() != nil) {
+	r.cleanupErr = processGroupError(cmd)
+	if r.cleanupErr != nil || r.outputWait || (runtime.GOOS == "windows" && ctx.Err() != nil) {
 		r.cleanup = cleanupUncertain
 	}
 	return r

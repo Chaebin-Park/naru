@@ -6,6 +6,10 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- Distinguish Unix process group timeouts, permission failures and output drain timeouts in cleanup diagnostics. Uncertain ownership still blocks reuse and retry.
+
 ## [0.4.0] - 2026-12-15
 
 ### Security

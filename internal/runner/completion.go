@@ -26,6 +26,7 @@ type commandResult struct {
 	err        error
 	exitErr    error
 	cleanup    cleanupState
+	cleanupErr error
 	incomplete bool
 	outputWait bool
 }
@@ -73,7 +74,7 @@ func decideCompletion(r commandResult, parentErr error, outputLimit, timedOut bo
 		d.err = errors.Join(d.err, errProcessIncomplete)
 	}
 	if r.outputWait {
-		d.err = errors.Join(d.err, errors.New("a background process kept its output open; it was not waited for"))
+		d.err = errors.Join(d.err, errors.New("output drain timed out: a background process kept its output open; it was not waited for"))
 	}
 	if timedOut {
 		d.result, d.exitCode, d.surfaceReason = receipt.ResultTimeout, -1, "timeout"
@@ -93,7 +94,7 @@ func decideCompletion(r commandResult, parentErr error, outputLimit, timedOut bo
 	}
 	if r.cleanup != cleanupConfirmed && r.cleanup != cleanupNoProcess {
 		d.inputReason = "owner_lost"
-		d.err = errors.Join(d.err, fmt.Errorf("process cleanup could not be confirmed; manual recovery required: %w", ErrRecovery))
+		d.err = errors.Join(d.err, r.cleanupErr, fmt.Errorf("process cleanup could not be confirmed; manual recovery required: %w", ErrRecovery))
 	}
 	return d
 }

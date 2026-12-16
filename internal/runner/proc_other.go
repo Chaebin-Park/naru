@@ -8,4 +8,4 @@ import "os/exec"
 func setProcessGroup(cmd *exec.Cmd) {}
 
 // Non-Unix cancellation keeps the existing conservative platform policy.
-func processGroupUnresolved(cmd *exec.Cmd) bool { return false }
+func processGroupError(cmd *exec.Cmd) error { return nil }
