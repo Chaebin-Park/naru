@@ -3,7 +3,7 @@
   "id": "NARU-075",
   "previous": "NARU-074",
   "base": "d54967e8e7e07fad983ee84f330485e3fd0ba5fe",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Diagnose uncertain process cleanup and investigate intermittent extraction failures",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Stress repetitions cannot prove the absence of intermittent failures."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "19f263ae44d4f27c76c4542af0cee3743e2a4d99",
+  "evidence": "27a2b843dc0de67df98d50c3e2f898a07c8b51c01976b2ba055275c89ee43abc"
 }
