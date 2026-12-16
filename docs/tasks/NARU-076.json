@@ -3,7 +3,7 @@
   "id": "NARU-076",
   "previous": "NARU-075",
   "base": "719570c276c9e1c75f857f0044fba40c989a408f",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Check Windows interruption recovery and prepare v0.4.1",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "The remote console test uses CTRL_C_EVENT. Record keyboard testing separately. Verify six attestations against the tagged source before publication."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "e46f160a83745a395ef5a05cb301c6c56990cb14",
+  "evidence": "4a2bd032c8fe1263cfb17b7b78da5d139d83f342ed44506104bc6cc98d8da30f"
 }
