@@ -25,6 +25,7 @@ func TestWindowsGeneratedConsoleCancellation(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			root := ownershipRoot(t, binary, kind)
 			ownershipConsoleCase(t, binary, root, kind)
+			ownershipRetry(t, binary, root, kind)
 		})
 	}
 }
@@ -57,7 +58,6 @@ func ownershipConsoleCase(t *testing.T, binary, root, kind string) {
 	if !proof.Delivered || !proof.DescendantsSignaled || !proof.UnrelatedAlive {
 		t.Fatalf("console proof incomplete: %s", report)
 	}
-	ownershipRetry(t, binary, root, kind)
 	t.Logf("generated API delivery in disposable remote headless console: %s; actual keyboard evidence not claimed", report)
 }
 func ownershipConsoleController(t *testing.T, root, mode string, deadline time.Time, signals <-chan os.Signal) {
