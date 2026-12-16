@@ -3,7 +3,7 @@
   "id": "NARU-077",
   "previous": "NARU-076",
   "base": "d0fb7f41bdf7b908b7be08b44bb01588180bea99",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Add deterministic per-binary Go component inventories to release archives",
     "profile": "code-v1",
@@ -53,6 +53,6 @@
       "Shell integration acceptance requires observed non-skipped execution on a declared supported host."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "0c4fa3fb52dd1b9dbd0ca8aad86929c879508f80",
+  "evidence": "34cf9c78ad315a443ea4d06e0a65a785be0dbf8e7be42284a8597b46e23c5a9a"
 }
