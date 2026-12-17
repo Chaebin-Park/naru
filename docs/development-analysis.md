@@ -1,10 +1,10 @@
 # Development analysis
 
-This is a temporary Go development aid for this repository. It does not add a released naru command, implement the planned baseline/relay features, or publish GitHub issues.
+This local Go analysis setup supports development inside the naru repository. It does not add a released CLI command, implement planned baseline or relay features, or publish GitHub issues.
 
 ## Setup and use
 
-Put a compatible Go toolchain on the current shell's PATH. The application remains Go 1.23-compatible by policy; these **development tools** have higher requirements. The verified setup uses Go 1.27.5 on macOS arm64, golangci-lint 2.15.0 (built with Go 1.27.0), and govulncheck 1.9.0 (module minimum Go 1.26). Minimum application-toolchain compatibility is a separate check.
+Put a compatible Go toolchain on your shell `PATH`. Although naru stays Go 1.23-compatible by policy, these **development tools** require newer toolchains. The verified setup uses Go 1.27.5 on macOS arm64, `golangci-lint` 2.15.0 (built with Go 1.27.0) and `govulncheck` 1.9.0 (module minimum Go 1.26). Application minimum-Go compatibility is verified separately.
 
 ```sh
 sh scripts/setup-devtools.sh      # explicit local download/build, no system installation
@@ -12,17 +12,17 @@ sh scripts/devcheck.sh            # one scan; findings exit 1, incomplete scan e
 sh scripts/devcheck.sh -watch     # foreground: scan on change, poll every 2 seconds
 ```
 
-Setup downloads the pinned golangci-lint archive, verifies its published SHA256 checksum, and builds the pinned govulncheck into `.naru/state/devtools/bin`. It does not change the application module dependencies or shell profile. Go's normal module/build caches may be populated. Setup supports macOS/Linux; Windows setup/runtime is not verified. Nothing downloads automatically during a normal scan except the vulnerability database and ordinary Go module needs.
+`setup-devtools.sh` downloads the pinned `golangci-lint` archive, checks its published SHA-256 checksum and builds pinned `govulncheck` into `.naru/state/devtools/bin` without altering `go.mod` or your shell profile (standard Go module and build caches may still be populated). Setup supports macOS and Linux, while Windows setup and runtime are unverified. Normal scans perform no automatic downloads aside from the vulnerability database and standard Go module lookups.
 
-The wrapper builds a temporary Go executable and preserves its exit code. The watch process runs scans sequentially. It also refreshes hourly even without source changes, since the vulnerability database can change. It is not installed as a daemon or editor hook. Stop it with Ctrl-C; an agent's session ending does not guarantee continued watching. Different invocations may overlap; golangci-lint's own process lock can refuse one, which is reported as an incomplete scan, not a clean scan.
+`devcheck.sh` builds a temporary Go executable and preserves its exit code. Watch mode runs scans sequentially in the foreground, re-scanning on source changes and refreshing hourly to pick up vulnerability database updates. It is neither a daemon nor an editor hook. Stop it with Ctrl-C, and do not expect it to survive after an agent session ends. Overlapping runs can collide on `golangci-lint`'s lock, which reports an incomplete scan (`70`) instead of a clean result.
 
 ## Checks and feedback
 
-`.golangci.yml` explicitly enables govet, staticcheck, errcheck, ineffassign, unused, and gosec. Tests are included; preset exclusions and per-rule issue-count limits are disabled. govulncheck includes test code and analyzes symbols. Every code-edit batch must run the scanner, inspect its report, and surface new issues with source locations. See [AGENTS.md](../AGENTS.md).
+`.golangci.yml` enables `govet`, `staticcheck`, `errcheck`, `ineffassign`, `unused` and `gosec` across both production and test code, with preset exclusions and per-rule issue caps disabled. `govulncheck` also includes test code and performs symbol-level analysis. Run `devcheck.sh` after every coherent code-edit batch, inspect its report and surface new issues with source locations per [AGENTS.md](../AGENTS.md).
 
-The repository's `code` mode now includes `analysis`, invoking the same scanner. Its declared inputs include Go files, module files, the lint config, and the wrapper. Existing findings cause the analysis check to fail. Do not disable rules or exclude files just to make the gate pass.
+The repository's `code` mode includes `analysis`, which runs the same scanner over Go files, module files, `.golangci.yml` and the wrapper script. Any finding fails the check. Never disable rules or exclude files just to clear the gate.
 
-Reports live in a unique ignored directory per scan:
+Each scan writes to a unique ignored directory under `.naru/state/`.
 
 ```text
 .naru/state/devcheck-<unique>/
@@ -34,80 +34,52 @@ Reports live in a unique ignored directory per scan:
   govulncheck.stderr
 ```
 
-The terminal prints the report path and each finding's ID, priority, rule, location, and message. IDs are derived from tool/rule/location/message, so identical findings repeat with the same ID; line movement can change an ID. These are scan snapshots, not a full issue-tracker lifecycle. Absence from a failed scan does not resolve an issue. Closure and false-positive decisions need a successful rescan and an explicit triage record. Reports are never automatically deleted or uploaded.
+Terminal output lists the report path plus each finding's ID, priority, rule, location and message. Finding IDs derive from tool, rule, location and message, so recurring issues keep their ID unless line numbers shift. Reports are point-in-time snapshots rather than a full issue tracker. Absence from an incomplete scan never resolves an issue, and closing or triaging false positives requires a clean rescan and explicit decision record. Reports are never auto-deleted or uploaded.
 
 | Priority | Meaning |
 | --- | --- |
-| review | Code-quality finding requiring inspection |
-| security-review | gosec pattern warning, **not a confirmed vulnerability or CVSS severity** |
-| dependency-review | Vulnerability reported at module/package level, without proven symbol reachability in that finding |
-| reachable-vulnerability | govulncheck reports a vulnerable symbol reachable in the analyzed configuration |
+| `review` | Code-quality finding requiring inspection |
+| `security-review` | `gosec` pattern warning (**not a confirmed vulnerability or CVSS severity**) |
+| `dependency-review` | Module-level or package-level vulnerability without proven symbol reachability in that finding |
+| `reachable-vulnerability` | `govulncheck` reports a vulnerable symbol reachable in the analyzed configuration |
 
-All findings currently produce a nonzero result, including dependency-review findings. This conservative default is a development gate, not an assertion that every warning is exploitable. Examine the raw report and code before changing behavior. Narrow suppressions need a rule-specific justification and a recorded decision; do not silently accept a new baseline.
+All findings currently return exit `1`, including `dependency-review`. This conservative default acts as a development gate without claiming every warning is exploitable. Inspect the raw report and code before editing behavior. Narrow suppressions require rule-specific justification and a recorded decision rather than silently accepting a new baseline.
 
 ## Incomplete scans and limits
 
-Missing tools, wrong pinned versions, non-finding tool failures, malformed output, persistence errors, or changed inputs make the scan incomplete. Vulnerability JSON is parsed even when the tool exits zero; exit status alone cannot establish a clean vulnerability scan. An unreachable database is an error. Source changes during a scan require another scan; watch mode picks up the changed hash on its next iteration.
+Missing tools, mismatched pinned versions, non-finding tool errors, malformed output, persistence failures or source edits mid-scan all make a scan incomplete (`70`). Vulnerability JSON is always parsed even on a zero exit code because exit status alone cannot confirm a clean scan, and an unreachable vulnerability database fails the scan. If files change during a scan, run another scan (watch mode detects the new hash on its next poll).
 
-The watcher hashes Go files, go.mod/go.sum, `.golangci.yml`, and `scripts/devcheck.sh`, excluding hidden directories, vendor, and diagrams. It is not a filesystem snapshot or security sandbox. A→B→A changes between observations can be missed. Build tags, environment changes, tool replacement, and sources outside this scope require an explicit new scan. Vulnerability results depend on the selected toolchain/platform/build configuration and database at scan time.
+Watch mode hashes Go files, `go.mod`, `go.sum`, `.golangci.yml` and `scripts/devcheck.sh`, skipping hidden directories, `vendor` and `diagrams`. Because this is change detection rather than a filesystem snapshot or sandbox, A→B→A edits between polls can be missed. Build tags, environment changes, tool replacements and files outside that set require an explicit manual scan. Vulnerability findings reflect the active toolchain, platform, build configuration and vulnerability database at scan time.
 
-A naru receipt only describes its last scan. `naru status` does not refresh vulnerability data. Always execute a new scan before completion/commit; do not infer current security from a cached passing receipt. Continuous inspection does not replace tests, review, Linux/Windows runtime checks, or clean-checkout CI.
+A naru receipt records only its last completed scan, and `naru status` never refreshes vulnerability data. Always run a fresh scan before reporting completion or committing rather than relying on a cached pass. Local analysis supplements, without replacing, tests, code review, Linux/Windows runtime verification and clean-checkout CI.
 
-References: [golangci-lint installation](https://golangci-lint.run/docs/welcome/install/local/), [CLI output options](https://golangci-lint.run/docs/configuration/cli/), [Go vulnerability management](https://go.dev/doc/security/vuln/).
+Tool references are [golangci-lint installation](https://golangci-lint.run/docs/welcome/install/local/), [CLI output options](https://golangci-lint.run/docs/configuration/cli/) and [Go vulnerability management](https://go.dev/doc/security/vuln/).
 
 ## NARU-028 triage decisions
 
-The initial 129 findings comprised 73 unchecked-error reports and 56 security review reports. They were reviewed by operation, not accepted as a baseline. No linter or required check was disabled.
+The initial 129 findings comprised 73 unchecked-error reports and 56 security-review reports. Each finding was reviewed per operation instead of accepted as a blanket baseline, with no linter or required check disabled.
 
-- Persistence errors: Stop now blocks on failed NOT VERIFIED writes/removals. Receipt replacement cleans up temporary files and joins cleanup errors. Logs check header/footer writes, command-copy errors, sync and close before publishing a receipt. Regression tests first reproduced unsafe allowance, leaked temporary files, and four log failure paths.
-- Output errors: CLI writers retain errors until the exit-code boundary. Successful commands cannot return zero after failed output. Gate allowance notices propagate errors; already-blocking diagnostic paths retain their blocking exit code. Hash writers and string builders cannot return write errors. Explicitly discarded formatting returns are limited to these cases.
-- Permissions: newly created private state/log/receipt directories and files use 0700/0600. Test fixtures use private modes unless executable-bit behavior is under test. Existing file modes are not migrated. Public scaffold configuration and executable Git hooks intentionally retain their shareable modes.
-- G204: each annotated command uses fixed executable/argv sources, except the intentionally trusted configured check executed through `sh -c`. NARU is not a sandbox for untrusted project commands. Test subprocesses use controlled fixture paths and arguments.
-- G304/G703: annotated reads/writes use selected local project files, validated receipt names, generated log paths, Git-reported hook paths, or test-owned fixtures. These APIs do not claim confinement against a hostile local process. Hook installation still protects existing and special files.
-- G122: development-source hashing is change detection, not a filesystem snapshot. Concurrent symlink changes are outside this boundary; adopting a newer root-scoped API would also exceed the current Go minimum. This residual limitation is explicit rather than represented as fixed.
+| Category | Triage decision |
+| --- | --- |
+| Persistence errors | Stop now blocks on failed `NOT VERIFIED` writes or removals. Receipt replacement cleans up temporary files and joins cleanup errors. Logs verify header/footer writes, command-copy errors, sync and close before publishing a receipt. Regression tests first reproduced unsafe allowance, leaked temporary files and four log failure paths. |
+| Output errors | CLI writers propagate errors to the exit-code boundary so successful commands never exit `0` after failed output. Gate allowance notices propagate errors, while already-blocking diagnostic paths retain their blocking exit code. Explicitly ignored formatting returns are limited to hash writers and string builders that cannot fail. |
+| Permissions | Newly created private state, log and receipt directories and files use `0700` and `0600`. Test fixtures use private modes unless testing executable bits. Existing file modes are not migrated, and public scaffold configs plus executable Git hooks keep shareable modes. |
+| `G204` | Annotated commands use fixed executable and argument sources except for intentionally trusted project check commands run via `sh -c`. NARU is not a sandbox for untrusted project commands, and test subprocesses use controlled fixture paths and arguments. |
+| `G304` and `G703` | Annotated file operations target selected project files, validated receipt names, generated log paths, Git-reported hook paths or test-owned fixtures. These APIs do not promise confinement against a hostile local process, while hook installation still guards existing and special files. |
+| `G122` | Development-source hashing performs change detection without a filesystem snapshot. Concurrent symlink swaps stay outside this boundary because adopting a newer root-scoped API would break the Go 1.23 minimum. That residual limit is documented explicitly. |
 
-Security review decisions are attached to individual operations with rule-specific `#nosec` comments. They do not exclude files or future findings. Review them when trust boundaries change. The initial report remains a historical snapshot; a fresh complete scan establishes the current finding count. NARU-005 now activates strict execution records, locking, cancellation history, and before/after verification. Its remaining recovery and platform limits are described in [execution records](execution-records.md).
+Security decisions live as rule-specific `#nosec` annotations on individual operations without excluding files or suppressing future findings, and should be re-reviewed whenever trust boundaries change. The initial count is a historical snapshot, and a fresh complete scan determines current findings. NARU-005 subsequently added strict execution records, locking, cancellation history and before/after verification, with remaining recovery and platform limits in [execution records](execution-records.md).
 
-NARU-005 additions were rescanned as they were introduced. G702/G703 reports on the subprocess test helper and explicitly selected local repository root were reviewed at their individual call sites. G304 reports on new test log/history paths were likewise restricted to test-owned fixtures. No global exclusions were added.
+NARU-005 additions were rescanned as added. `G702` and `G703` findings on the subprocess test helper and selected repository root were reviewed per call site, and `G304` findings on new test log and history paths stayed scoped to test-owned fixtures with no global exclusions.
 
 ## NARU-063 Windows analysis review
 
-An additional Windows amd64 scan exposed five pre-existing findings that the
-host-platform scan did not report. Four G703 findings concern fixed PID,
-barrier, receipt-preservation and marker paths below test-owned temporary
-directories (`DEV-6a2b90850fc5`, `DEV-6d3dea9f4788`, `DEV-b1cd1a548833`,
-`DEV-e6440b9fac85`). G103 (`DEV-d4f98ebc4b33`) concerns `LockFileEx`: the
-synchronous call receives the standard-library `syscall.Overlapped` layout,
-and `runtime.KeepAlive` retains the local buffer through the call. Each reviewed
-operation now has an individual rule-specific justification; runtime behavior
-and scanner rules are unchanged. These decisions do not establish hostile
-filesystem confinement or general unsafe-pointer correctness.
+A Windows amd64 scan surfaced five pre-existing findings absent from the host scan. Four `G703` findings cover fixed PID, barrier, receipt-preservation and marker paths under test-owned temporary directories (`DEV-6a2b90850fc5`, `DEV-6d3dea9f4788`, `DEV-b1cd1a548833`, `DEV-e6440b9fac85`). One `G103` finding (`DEV-d4f98ebc4b33`) covers `LockFileEx`, where the synchronous call uses the standard `syscall.Overlapped` layout kept alive via `runtime.KeepAlive`. Each site received a rule-specific justification with runtime behavior and scanner rules unchanged. None of these reviews claims hostile-filesystem confinement or general unsafe-pointer correctness.
 
-New test-only Job List bindings similarly document each native buffer's ABI
-and lifetime. The native fixture asserts amd64 structure sizes and offsets;
-cross-compilation alone does not prove those calls work on Windows. A separate
-Windows-targeted scan and native CI supplement the normal host scan.
-The process-list observer's uintptr-to-DWORD conversion (`DEV-5e7e44081ac4`,
-G115) is guarded by an explicit `1 < pid <= 2^32-1` check; its local annotation
-records that range proof. These observation handles have no termination right.
+Test-only Job List bindings document each native buffer's ABI and lifetime, and native fixtures assert amd64 struct sizes and offsets because cross-compilation never proves Windows runtime behavior. Separate Windows-targeted scans and native CI supplement the host scan. The process-list observer's `uintptr`-to-`DWORD` conversion (`DEV-5e7e44081ac4`, `G115`) is guarded by an explicit `1 < pid <= 2^32-1` range check documented at the call site, and observation handles hold no termination rights.
 
 ## NARU-069 completion and fixture review
 
-The host scan reported ten gosec review findings; the Windows amd64 scan
-reported 29 including those same ten. Independent source review confirmed the
-existing trust boundaries: configured shell commands are trusted project
-instructions, log names combine validated check names and generated run IDs
-beneath the canonical project root, and native test paths and subprocess
-arguments belong to temporary fixtures. Each flagged operation carries a
-rule-specific rationale (G204/G702 for commands, G304/G703 for paths).
-A subsequent Windows scan also flagged the shared test writer's parent-directory
-creation (G703), reviewed under the same test-owned-path boundary. No rule, file
-or required check is excluded globally.
+The host scan reported 10 `gosec` findings and the Windows amd64 scan reported 29 including those same 10. Independent source review confirmed the existing trust boundaries. Configured shell commands are trusted project instructions, log names join validated check names with generated run IDs beneath the canonical project root, and native test paths and arguments belong to temporary fixtures. Every flagged call carries a rule-specific rationale (`G204`/`G702` for commands, `G304`/`G703` for paths). A follow-up Windows scan flagged parent-directory creation in the shared test writer (`G703`), reviewed under the same test-owned-path boundary. No rule, file or required check is globally excluded.
 
-The generated-console fixture's G103 review covers a bounded DWORD array passed
-to synchronous `GetConsoleProcessList`, retained with `runtime.KeepAlive`.
-Explicit numeric bounds protect PID and wait-duration conversions. These
-reviews do not establish hostile local-filesystem confinement, general unsafe
-pointer correctness, or native runtime success. A complete fresh host scan and
-an explicit Windows-target scan remain required; native execution is recorded
-separately by the Windows acceptance workflow.
+The generated-console fixture's `G103` annotation covers a bounded `DWORD` array passed synchronously to `GetConsoleProcessList` and retained via `runtime.KeepAlive`, with explicit numeric bounds protecting PID and wait-duration conversions. These reviews do not establish hostile local-filesystem confinement, general unsafe-pointer correctness or native runtime pass. Both a fresh host scan and an explicit Windows-target scan stay required, and native execution is recorded separately in the Windows acceptance workflow.

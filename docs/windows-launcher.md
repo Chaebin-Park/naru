@@ -1,137 +1,53 @@
 # Native Windows launcher
 
-NARU-067 (W1) introduced this launcher without connecting it to product callers.
-NARU-069 (W2) connects both checks and extractors on Windows amd64 in
-v0.4.0. The historical W1 results below certify the named launcher
-snapshot; product integration has separate acceptance requirements. Cross-vet
-and the earlier Job Object experiment do not constitute native acceptance.
+NARU-067 (W1) introduced an internal Windows amd64 launcher with creation-time Job List ownership while leaving product callers unchanged. NARU-069 (W2) connected both checks and extractors on Windows amd64 to that launcher in v0.4.0. Historical W1 results certify only the unwired launcher snapshot, while product integration has its own acceptance record. Neither cross-platform `go vet` nor the earlier Job Object feasibility test counts as native acceptance.
+
+## Summary
+
+| Milestone | Verified source and run | Environment | Key boundary |
+| --- | --- | --- | --- |
+| W2 product integration (2026-12-07) | `834fddf` ([verified snapshot](windows-verification.md#verified-w2-snapshot--2026-12-07)), 182 product + 395 launcher executions | Windows amd64, Go 1.23.12 | POSIX `sh` required, 5s natural drain and 5s disposal ceilings, generated console events only (no physical keyboard Ctrl-C), not a hostile-process sandbox |
+| W1 unwired launcher (2026-12-01) | `7555785e7ab1c0cbcb1660c3edce325d8163c2ce` ([run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520)), 95 leaves / 395 executions / 444 pairs | Windows Server 2025 amd64, Go 1.23.12 | Unwired preparatory launcher, handles flat at 114 and goroutines at 2 across 32 warmed rounds |
 
 ## Product integration (W2)
 
-The [verified 2026-12-07 snapshot](windows-verification.md#verified-w2-snapshot--2026-12-07)
-at `834fddf` passed all 182 product and 395 retained launcher executions on
-native Windows amd64 Go 1.23.12. This evidence belongs to that source;
-later documentation or task-metadata commits do not change its identity.
+The [verified 2026-12-07 snapshot](windows-verification.md#verified-w2-snapshot--2026-12-07) at `834fddf` passed all 182 product and 395 retained launcher executions on native Windows amd64 Go 1.23.12. That evidence binds strictly to that source, and later documentation or task-metadata commits do not change its identity.
 
-Both callers provide the captured environment, resolved shell path, workdir,
-arguments and finite stdin to the owned launcher. There is no `exec.Cmd.Run`
-fallback on Windows amd64. Other platforms retain their existing process
-execution and conservative recovery rules. Windows still requires POSIX `sh`.
+Both check and extractor callers pass the captured environment, resolved shell path, working directory, arguments and finite stdin into the owned launcher, with no `exec.Cmd.Run` fallback on Windows amd64. Other platforms retain their existing execution and recovery behavior, and Windows still requires POSIX `sh`.
 
-Completion separates actual exit status, native/transport errors, natural
-completion and cleanup certainty. A known unsigned DWORD is retained, including
-259; unknown exit status is -1. Zero-valued facts cannot produce a pass. Genuine
-launch, wait, exit-read, copy or release errors prevent base success. An empty
-job with unfinished transport is an error, without asserting lost ownership.
+### Completion facts and recovery rules
 
-The natural drain and forced-disposal windows each remain five seconds. If job
-members remain at natural-drain expiry, `process_incomplete` prevents verified
-success even after disposal is confirmed. Checks store unreadable inputs with
-no after digest; extractors cannot publish a ready snapshot. Confirmed cleanup
-and durable terminal state permit a fresh run without moving current authority.
-Uncertain cleanup uses `owner_lost`; it and abandoned `running` records still
-require inspected manual recovery. Historical records receive no new ownership
-guarantee.
+- Completion separates actual exit status, native or transport errors, natural completion and cleanup certainty. Known unsigned DWORD exit codes are preserved (including `259`), while unknown exit status uses `-1`. Zero-valued facts never yield a pass, and genuine launch, wait, exit-read, copy or release errors block base success. An empty job with unfinished transport counts as an error without asserting lost ownership.
+- Both natural drain and forced disposal keep five-second ceilings. Remaining job members at natural-drain expiry record `process_incomplete`, blocking verified success even after disposal succeeds. Checks then record unreadable inputs with no after digest, and extractors publish no ready snapshot.
+- Confirmed cleanup paired with durable terminal state allows a fresh retry without moving current authority. Uncertain cleanup records `owner_lost`, which (along with abandoned `running` records) still requires inspected manual recovery. Historical records gain no retroactive ownership guarantee.
+- Cleanup runs before after-input observation, and incomplete or uncertain execution skips that observation. Parent cancellation takes precedence over output limits, configured timeouts and other completion errors, while cleanup uncertainty remains an independent recovery condition.
+- Configured timeout stops at launcher completion so filesystem observation never counts as command runtime. Both passing and failing observations sample parent cancellation immediately before publication, and post-publication cancellation cannot rewrite saved history. Failed checked output never passes, and failed log write/sync/close or terminal storage retains `running` authority without claiming durable cancellation. Joined errors preserve interruption, observation and publication causes.
 
-Cleanup precedes after-input observation. Incomplete or uncertain execution
-skips that observation. Parent cancellation takes precedence over output limits,
-configured timeout and other completion errors; cleanup uncertainty remains an
-independent recovery condition. The configured timeout is fixed at launcher
-completion, so filesystem observation time does not become command runtime.
-Both successful and failed observation reach a final parent-cancellation sample
-immediately before publication. Later cancellation cannot rewrite a published
-record. Failed checked output cannot become pass; failed log write/sync/close or
-terminal storage retains running authority and cannot claim durable cancellation.
-Joined errors preserve interruption, observation and publication causes.
-
-Schema 2 accepts `process_incomplete` under both supported before/after policies
-only with unreadable inputs and null after evidence. The immediate predecessor
-rejects that reason as invalid evidence; it must not fall back to legacy success.
-Unknown policies remain a separate unsupported-contract case. See
-[execution records](execution-records.md) and the
-[W2 acceptance procedure](windows-verification.md#windows-product-acceptance-w2).
-Neither generated console events nor cross-platform vet establish actual
-keyboard Ctrl-C behavior. Arbitrarily delayed writers can still delay joined
-return after the bounded native cleanup; this is not a hostile-process sandbox.
+Schema 2 allows `process_incomplete` under the supported before/after policies only with unreadable inputs and null after evidence. The immediate pre-W2 binary rejects `process_incomplete` as invalid evidence without falling back to legacy success, while unknown policies stay a separate unsupported-contract failure. See [execution records](execution-records.md) and the [W2 acceptance procedure](windows-verification.md#windows-product-acceptance-w2). Neither generated console events nor cross-platform `go vet` verify physical keyboard Ctrl-C, and arbitrarily slow writers can still delay joined return past bounded native cleanup because this launcher is not a hostile-process sandbox.
 
 ## Predecessor boundary
 
-The implementation was reconciled against closed NARU-066 implementation
-`0dfce85387c4480f919931ba1ed7bfe0a0abf35c`, tree
-`0779ef468c6f94108bc45124167a0f7aac0d0376`, closed by
-`416472facfef3db996a678d011780245b141d599`. `observation.Context` retains the
-captured `Env`, process OS and architecture. The check and surface observation
-functions receive that capture for the before observation and capture fresh
-context for after/current observations. Declared-name ambiguity is rejected
-before launch normalization. At the W1 predecessor boundary the two product
-callers used `exec.Cmd`; their context acceptance remains in the native workflow.
+Implementation reconciled against closed NARU-066 commit `0dfce85387c4480f919931ba1ed7bfe0a0abf35c` (tree `0779ef468c6f94108bc45124167a0f7aac0d0376`, closed by `416472facfef3db996a678d011780245b141d599`). `observation.Context` holds the captured `Env`, process OS and architecture. Check and surface observers reuse that capture for before-run observation and capture fresh context for after and current observations, rejecting declared-name ambiguity before launch normalization. At the W1 predecessor boundary both product callers still used `exec.Cmd`, and their context acceptance stayed in the native workflow.
 
-The new `shellLaunchSpec` takes an explicit environment and finite stdin bytes.
-It never recaptures the child environment. Transport preparation supplies
-Go 1.23's last-value Windows deduplication, special drive entries and an explicit
-empty `SYSTEMROOT` when absent. Its key comparison uses `strings.ToLower`;
-`SYSTEMROOT` presence uses the separate `EqualFold` rule. Shell lookup uses
-controller `PATH`/`PATHEXT` and standard `ErrDot` controls. Executable path and
-`argv[0]` remain separate; the configured script remains one `-c` argument.
-See the pinned [environment implementation](https://github.com/golang/go/blob/go1.23.12/src/os/exec/exec.go)
-and [Windows path/argv implementation](https://github.com/golang/go/blob/go1.23.12/src/syscall/exec_windows.go).
+`shellLaunchSpec` accepts an explicit environment and finite stdin bytes without recapturing the child environment. Transport preparation follows Go 1.23's last-value Windows deduplication (`strings.ToLower`), keeps special drive entries and inserts explicit `SYSTEMROOT=` when absent (using `EqualFold` for `SYSTEMROOT` presence). Shell lookup uses controller `PATH`/`PATHEXT` with standard `ErrDot` rules, keeping executable path and `argv[0]` separate and passing the configured script as one `-c` argument. See Go 1.23.12's [environment implementation](https://github.com/golang/go/blob/go1.23.12/src/os/exec/exec.go) and [Windows path/argv implementation](https://github.com/golang/go/blob/go1.23.12/src/syscall/exec_windows.go).
 
 ## Ownership and completion
 
-`runWindowsShell` creates one unnamed, noninheritable kill-on-close job. A
-`STARTUPINFOEXW` Job List assigns the shell at creation, with an explicit Handle
-List and suspended initial thread. Membership and cancellation are checked
-before resume. There is no postspawn assignment, breakaway flag, hidden-console
-flag, job-handle duplication, helper executable role or uncontained fallback.
+`runWindowsShell` creates one unnamed, noninheritable kill-on-close Job Object and assigns the shell at creation through a `STARTUPINFOEXW` Job List with an explicit Handle List and suspended initial thread. Membership and cancellation are checked before resume, with no post-spawn assignment, breakaway flag, hidden-console flag, job-handle duplication, helper executable role or uncontained fallback.
 
-Only the required standard-handle duplicates are inheritable. Windows
-`os.Pipe` originals have inheritance explicitly cleared. Original child ends
-close after duplication; duplicate controller ends close after creation and
-attribute destruction. Combined output has one pipe and copy path; separate
-output has two. The launcher closes finite request stdin to deliver EOF.
-The caller's writers remain caller-owned.
+Only the required duplicated standard handles are inheritable, with inheritance cleared explicitly on Windows `os.Pipe` originals. Original child ends close after duplication, and duplicate controller ends close after process creation and attribute teardown. Combined output uses one pipe and copy path, while separate output uses two. The launcher closes finite request stdin to signal EOF and leaves caller writers caller-owned.
 
-The result keeps creation, native DWORD exit status, native operation errors,
-per-stream progress/errors, cleanup proof, drain decisions and release errors
-separate. A default value, exit code, successful termination request or nil
-aggregate error is not completion evidence. Exit `259` is valid after the
-process handle signals. A high DWORD retains all 32 unsigned bits.
+The returned struct tracks creation, native DWORD exit status, native operation errors, per-stream progress and errors, cleanup proof, drain decisions and release errors separately. A zero value, exit code, successful termination call or nil aggregate error never suffices as completion proof. Exit `259` is valid once the process handle has signaled, and high DWORD values preserve all 32 unsigned bits.
 
-The first successful shell-signaled observation starts a five-second natural
-drain. The exact job must become empty, including descendants and console hosts,
-and transport must complete. If an empty job has not been observed before expiry, latch the internal
-`ProcessIncomplete` fact. Late emptiness can prove disposal but cannot restore
-natural completion. An empty job with unfinished output latches transport
-expiry without asserting surviving processes. Neither fact changes any receipt
-schema or reason in W1.
+### Natural drain, forced disposal and I/O joining
 
-Forced disposal has its own five-second deadline, fixed before requesting job
-termination and independent of the execution context. Cleanup confirmation
-requires both a signaled shell and successful exact-job accounting with zero
-active members. Failed waits, accounting, termination or ownership checks remain
-uncertain even if later observations succeed. Exit-read failure separately
-retains unknown status while allowing confirmed cleanup. Handle-close errors
-remain visible. Closing the job after the observation budget is a fallback,
-never retrospective proof.
-
-Native monitoring uses synchronous zero-duration waits and accounting queries,
-so no outstanding native wait exists when handles close. It proceeds independently
-of output copying. Copy loops avoid optimized methods that might retain pipe
-references across an application's `Write`. All native cleanup precedes the
-final copying join; every copy worker joins before return. An arbitrary writer
-can still delay total return indefinitely. Neither five-second interval is a
-total API-return bound. The launcher emits no diagnostics through shared writers.
+- The first observation that the shell handle signaled starts a five-second natural drain requiring the exact job (including descendants and console hosts) to empty and transport to finish. If members remain at expiry, the launcher latches `ProcessIncomplete` so later emptiness can prove disposal without restoring natural completion. An empty job with unfinished output latches transport expiry without asserting surviving processes. Neither flag alters receipt schemas or reasons in W1.
+- Forced disposal gets its own five-second deadline fixed before requesting job termination and independent of the execution context. Confirmed cleanup requires both a signaled shell and exact-job accounting with zero active members. Any failed wait, accounting query, termination or ownership check stays uncertain even if a later query succeeds. Exit-read failure keeps exit status unknown while still allowing confirmed cleanup, and handle-close errors remain visible. Closing the job after the observation budget acts as fallback cleanup rather than retrospective proof.
+- Native monitoring relies on synchronous zero-duration waits and accounting queries so no native wait remains live when handles close, running independently of output copying. Copy loops avoid optimized paths that could hold pipe references across `Write`. All native cleanup completes before final copy joins, and every copy worker joins before returning. Because a stalled writer can delay return indefinitely, neither five-second window bounds total API return time. The launcher writes no diagnostics to shared writers.
 
 ## Native acceptance and finite budgets
 
-The [independent manifest](../scripts/windows-launcher-w1-manifest.json) contains
-nine families and 95 named leaves. The [validator/runner](../scripts/windows_launcher_manifest.py)
-requires exact package-qualified run/pass counts and valid event ordering. It
-rejects missing families/leaves, duplicate or inconsistent sequences, extra
-cases, skips, failures, truncated JSON and nonzero test exits. Each repeated
-family invocation must contain every selected leaf exactly once; aggregate
-counts cannot hide a missing invocation behind a duplicate. Its portable
-negative tests use synthetic validator input, not claimed native evidence.
+The [independent manifest](../scripts/windows-launcher-w1-manifest.json) defines 9 families and 95 named leaves. The [validator/runner](../scripts/windows_launcher_manifest.py) verifies exact package-qualified run/pass counts and event ordering, rejecting missing families or leaves, duplicate or inconsistent sequences, extra cases, skips, failures, truncated JSON and nonzero exits. Every repeated invocation must execute each selected leaf once so duplicates cannot hide a missing run. Portable negative tests use synthetic validator inputs rather than native evidence.
 
 | Batch | Mandatory leaves | Invocations per leaf | Package timeout |
 | --- | ---: | ---: | ---: |
@@ -141,47 +57,15 @@ negative tests use synthetic validator input, not claimed native evidence.
 | Controller death | 5 | 10 | 2,870 seconds |
 | Setup/rollback | 18 | 10 | 4,620 seconds |
 
-The ordinary batch also requires nine top-level tests; each repeated batch
-requires ten runs/passes of its corresponding top-level test. This totals 395
-mandatory leaf executions and 444 test run/pass pairs. The three nesting and
-host-denial leaves remain mandatory once and are excluded from rollback
-repetition. Churn has 32 fixed warmup rounds followed by 32 measured rounds, each including success,
-duplicate-handle rollback, resume rollback and cancellation. All transport must
-join; the warmed handle allowance remains four for runtime console/poll
-bookkeeping, with no allowed growth in copy workers. Warmup has a separate
-30-second execution deadline and reserves another ten seconds for cleanup and
-assertions. It never repeats until a favorable baseline is obtained. The raw
-output records initial/baseline/final handles and thread-creation records;
-thread growth is diagnostic only and cannot increase the handle allowance.
+Alongside 9 top-level ordinary tests and 10 top-level runs per repeated batch, the suite requires 395 leaf executions and 444 run-pass pairs. Three nesting and host-denial leaves stay mandatory once and are excluded from rollback repetition. Churn runs 32 fixed warmup rounds followed by 32 measured rounds (each exercising success, duplicate-handle rollback, resume rollback and cancellation). All transport joins, warmed handles stay within a four-handle allowance for runtime console/poll bookkeeping, and copy workers allow zero growth. Warmup uses a separate 30-second execution deadline plus 10 seconds for cleanup and assertions without repeating for a favorable baseline. Raw output logs initial, baseline and final handles plus thread-creation counts (diagnostic only, never widening the handle allowance).
 
-Budgets are explicit in the manifest. Each ordinary case has ten seconds of
-startup allowance, five seconds each for natural drain and cleanup, and five
-seconds for joining/assertions. Death cases additionally reserve twenty seconds
-for handshakes and the fixed ten-second protected observation. Churn reserves
-32 × 4 × 20 seconds plus forty seconds for warmup. Each batch reserves 120 seconds for compilation and the
-runner adds a 30-second command margin. Together the batches allow 14,850
-seconds; the workflow timeout is `ceil(14850 / 60) + 15 = 263` minutes, retaining
-the prior fifteen minutes for existing acceptance. These conservative outer
-ceilings do not change the five-second assertions or protected windows.
+Manifest budgets allocate 10 seconds startup, 5 seconds natural drain, 5 seconds cleanup and 5 seconds joining/assertions per ordinary case, adding 20 seconds for handshakes and the fixed 10-second protected window on death cases. Churn reserves `32 * 4 * 20` seconds plus 40 seconds for warmup, each batch adds 120 seconds for compilation, and the runner adds a 30-second command margin. Total batch time is 14,850 seconds, giving a workflow timeout of `ceil(14850 / 60) + 15 = 263` minutes (retaining 15 minutes for existing acceptance) without changing any five-second assertion or protected window.
 
-The blocked-writer case acknowledges entry into `Write`, cancels, observes
-retained descendants terminate and receives the launcher's native cleanup facts
-before releasing the writer. The later join cannot erase the cancellation or
-transport expiry facts.
+In the blocked-writer test, the fixture acknowledges entry into `Write`, cancels, confirms retained descendants exited and reads native cleanup facts before unblocking the writer, ensuring the later join never erases cancellation or transport expiry facts.
 
-Every controller-death case uses this launcher and the real shell. The sole
-owner pauses before every ordinary job termination and job close. The harness
-retains and acknowledges live process witnesses for every exact job member,
-including console hosts, but never a job handle. It checks the known child and
-grandchild identities against that list. At least thirty seconds of fixture
-safety lifetime remain when intentional controller termination begins. One
-fixed ten-second window observes termination before any release or fallback
-disposal. Fixtures neither monitor parent death nor exit on pipe closure; open
-output is retained without later writes. The controller's intentional exit and
-unrelated-process survival are checked independently.
+Every controller-death test runs this launcher with real `sh`, pausing the sole owner before ordinary job termination or close. The harness holds acknowledged live process handles for every exact job member (including console hosts) while holding no job handle, checks child and grandchild identities against that list, leaves at least 30 seconds of safety lifetime before intentional controller exit, and observes termination across one fixed 10-second window before any fallback disposal. Fixtures never watch parent death or exit on pipe closure, keeping output open without further writes, while controller exit and unrelated-process survival are verified independently.
 
-Run the native suite only with the existing approved Go 1.23.12 Windows amd64
-toolchain:
+Run the native W1 suite only with the approved Go 1.23.12 Windows amd64 toolchain.
 
 ```powershell
 $env:GOTOOLCHAIN = 'local'
@@ -189,59 +73,18 @@ python -B -m unittest discover -s scripts -p test_windows_launcher_manifest.py
 python -B scripts/windows_launcher_manifest.py run --output-dir "$env:TEMP/windows-launcher-w1"
 ```
 
-The workflow retains source commit/tree and worktree status, native tool and shell details, expanded
-package-qualified obligations, raw JSON events, batch commands/counts and any
-failure report. Native CI execution and exact-source review are required before
-W1 can close. Actual keyboard Ctrl-C evidence and W2 publication behavior are
-outside this preparatory change.
+The workflow archives source commit, tree and worktree state, native tool and shell details, expanded package-qualified obligations, raw JSON events, batch commands/counts and failure reports. Native CI and exact-source review are mandatory before W1 closes, while keyboard Ctrl-C and W2 publication lie outside this preparatory layer.
 
 ## Initial native regression
 
-The first exact-source run at `e461b006f06a835c6bb15e0c42f8f050cbb05333`
-([Windows run 46601727923](https://github.com/Chaebin-Park/naru/actions/runs/46601727923))
-failed in the ordinary batch. The fixture's private arguments lacked Go's `--`
-flag terminator, so subprocesses exited before entering their fixture roles.
-The inheritance observer also looked up `CompareObjectHandles` in Kernel32;
-the documented [export is KernelBase](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-compareobjecthandles).
-The fixture now terminates flag parsing and resolves that procedure before
-importing any observation handle. Existing native ABI, context, I/O, lifetime
-and inheritance cases remain mandatory regression checks; no failed or missing
-case was accepted as evidence. The final exact-source result is recorded below.
+The first exact-source run at `e461b006f06a835c6bb15e0c42f8f050cbb05333` ([Windows run 46601727923](https://github.com/Chaebin-Park/naru/actions/runs/46601727923)) failed in the ordinary batch for two reasons. Fixture subprocess arguments omitted Go's `--` flag terminator so children exited before entering fixture roles, and the inheritance observer looked up `CompareObjectHandles` in `Kernel32` instead of its documented [KernelBase export](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-compareobjecthandles). Both defects were fixed while keeping all ABI, context, I/O, lifetime and inheritance tests mandatory.
 
-The follow-up at `d3d43341c7c442fed7819a95feb77fb0f01bdbc3`
-([Windows run 46603352540](https://github.com/Chaebin-Park/naru/actions/runs/46603352540))
-passed 94 of the 95 ordinary leaves. Churn alone failed: handles increased from
-102 to 108 after one warmup round, with goroutines unchanged at two. This does
-not establish whether the extra handles are runtime initialization or an owned
-resource leak. The fixed full-workload warmup and thread diagnostics above make
-that boundary observable without relaxing the allowance.
+The follow-up run at `d3d43341c7c442fed7819a95feb77fb0f01bdbc3` ([Windows run 46603352540](https://github.com/Chaebin-Park/naru/actions/runs/46603352540)) passed 94 of 95 ordinary leaves, failing only on churn where handles rose from 102 to 108 after one warmup round while goroutines stayed at 2. That single failure could not distinguish runtime initialization from a handle leak, motivating the fixed full-workload warmup and thread diagnostics above without relaxing the four-handle allowance.
 
 ## Verified W1 snapshot — 2026-12-01
 
-Implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce`, tree
-`e4e759d686430ad6434f000ee735eb90d7c929db`, passed
-[native Windows run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520)
-on Windows Server 2025 with Go 1.23.12 windows/amd64. All five raw event batches
-were independently counted against the frozen pre-implementation obligations:
-95 ordinary leaves plus 30 selected leaves repeated ten times, totaling 395
-leaf executions and 444 top-level/leaf run-pass pairs, with zero skips or
-failures. The workflow artifact records the exact clean source and tools.
+Implementation `7555785e7ab1c0cbcb1660c3edce325d8163c2ce` (tree `e4e759d686430ad6434f000ee735eb90d7c929db`) passed [native Windows run 46604716520](https://github.com/Chaebin-Park/naru/actions/runs/46604716520) on Windows Server 2025 with Go 1.23.12 (`windows/amd64`). Independent counting of all five raw event batches matched the frozen obligations with zero skips or failures, covering 95 ordinary leaves plus 30 selected leaves repeated 10 times for a total of 395 leaf executions and 444 top-level/leaf run-pass pairs.
 
-After 32 fixed warmup rounds, 32 measured success/failure/cancellation rounds
-retained 114 handles before and after, with goroutines unchanged at two. Initial
-handles were 87; thread-creation records were 6/9/9 before warmup, at baseline
-and after measurement. The four-handle allowance was unchanged. This proves
-the measured warmed workload stayed within its resource budget; it does not
-identify the cause of the earlier source's handle increase.
+After 32 fixed warmup rounds, 32 measured rounds held handles constant at 114 before and after with goroutines unchanged at 2 (initial handles were 87, thread-creation records were `6/9/9` before warmup, at baseline and after measurement, and the four-handle allowance stayed unchanged). This confirms the warmed workload stayed within budget without identifying the root cause of the earlier run's handle increase.
 
-The same implementation passed the full local task gate, fresh analysis with
-zero findings, [Linux minimum/current Go](https://github.com/Chaebin-Park/naru/actions/runs/46604716540)
-and [Web CI](https://github.com/Chaebin-Park/naru/actions/runs/46604716698).
-Independent source review reported zero remaining findings; dedicated LSP/AST
-review tooling was unavailable. NARU-067 closed at
-`e85e435844332f406ad847ba1da5040f22c56c55`. Later documentation and task metadata
-commits do not change which implementation these native results certify.
-
-This verified W1 snapshot was unwired. Its results do not certify W2 product
-activation or actual keyboard Ctrl-C; v0.3.0 behavior and support claims are
-unchanged.
+The same commit passed the local task gate, fresh analysis with zero findings, [Linux minimum/current Go](https://github.com/Chaebin-Park/naru/actions/runs/46604716540), [Web CI](https://github.com/Chaebin-Park/naru/actions/runs/46604716698) and independent source review with zero remaining findings (dedicated LSP/AST review tooling was unavailable). NARU-067 closed at `e85e435844332f406ad847ba1da5040f22c56c55`. Because this snapshot was unwired, its evidence does not certify W2 product activation, physical keyboard Ctrl-C or changes to published v0.3.0 support.

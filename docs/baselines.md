@@ -1,49 +1,55 @@
 # Surface candidates, diffs and approval
 
-`naru baseline extract <surface>` runs a declared surface extractor and saves a local candidate. `naru baseline diff <surface>` compares a fresh candidate with a read-only baseline. Flags such as `--json` precede the surface name. Neither command approves or replaces a baseline.
+`naru baseline extract <surface>` runs a declared surface extractor and saves a local candidate. `naru baseline diff <surface>` compares a fresh candidate with a read-only baseline. Place flags such as `--json` before the surface name. Neither command approves or replaces a baseline.
 
 ```sh
 naru baseline extract --json dummy.contract
 naru baseline diff --json dummy.contract
 ```
 
-Declare a surface directly in config or through a [local pack](packs.md). It uses `run`, `inputs`, `workdir`, `timeout`, `requires`, optional `bind`, and `extractor_version`. Stdout follows the [surface JSON contract](surface-contract.md); stderr is diagnostic text. This supports trusted project extractors, not automatic language/AST discovery.
+Declare a surface directly in `.naru/config.yaml` or through a [local pack](packs.md) using `run`, `inputs`, `workdir`, `timeout`, `requires`, optional `bind` and `extractor_version`. Stdout follows the [surface JSON contract](surface-contract.md), and stderr carries diagnostic text. Surfaces support trusted project extractors and do not perform automatic language or AST discovery.
 
 ## Execution and candidate state
 
-The extractor receives the schema 1 request on stdin and `NARU_SURFACE`/`NARU_ROOT` environment variables. Commands run with `sh -c`. The internal fileset hash's `sha256:` prefix is removed at the request boundary; surface input digests remain 64 lowercase hex characters. The same conversion is reversed when checking freshness.
+The extractor receives the schema 1 request on stdin along with the `NARU_SURFACE` and `NARU_ROOT` environment variables, and runs under `sh -c`. NARU strips the internal `sha256:` prefix at the request boundary so surface input digests remain 64 lowercase hex characters, then reverses that conversion when checking freshness.
 
-The command acquires the surface lock, reloads config, and publishes `running` at `.naru/state/surfaces/<surface>.json` before inspecting prerequisites or starting a process. A successful candidate requires:
+Extraction acquires the surface lock, reloads config and publishes `running` at `.naru/state/surfaces/<surface>.json` before inspecting prerequisites or launching a process. To reach `ready` with a snapshot, the run must satisfy all four checks.
 
-- available declared OS/tools and implicit `sh`, a root-contained workdir without symlinks, and nonempty observed inputs;
-- successful process completion, bounded stdout (1 MiB), and valid extractor JSON;
-- reloaded definitions and inputs matching their before-execution digest and file count;
-- a checked candidate write, sync, close and atomic replacement.
+- Declared OS and tools plus implicit `sh` are available, `workdir` stays inside the project root without symlinks, and observed inputs are nonempty.
+- The process completes cleanly with bounded stdout (1 MiB) and valid extractor JSON.
+- Reloaded definitions and inputs match their before-execution digest and file count.
+- Candidate write, sync, close and atomic replacement all succeed.
 
-Only then does state become `ready` with a snapshot. Unavailable tools, invalid output, cancellation, timeout, execution failure or changed/unreadable inputs produce `failed` with a reason and no snapshot. Previous ready authority is replaced before execution; it cannot reappear after failure. Storage failure returns an error. If final publication fails, the earlier `running` state cannot satisfy diff. Candidate state is current authority, not an immutable execution-history archive.
+Unavailable tools, invalid output, cancellation, timeout, execution failure, or changed or unreadable inputs record `failed` with a reason and no snapshot. Previous ready authority is replaced before launch and cannot return after failure. A storage error fails the command, and if final publication fails, the prior `running` state cannot satisfy diff. Candidate state tracks current authority without keeping an immutable execution-history archive.
 
-Capture uses a bounded writer that does not expose bypassing `io.ReaderFrom` methods. Excess output cancels the process; stderr retains a bounded tail for diagnostics. On Unix, cancellation kills the shell process group. Detached processes are not sandboxed. A leftover running record or a child holding inherited output open after the wait bound requires manual recovery; NARU does not infer child termination from a free lock. Preserve the state, inspect/stop surviving children, then move the affected candidate file before retrying. Do not delete permanent lock files. Windows cancellation/process-tree runtime remains unverified and can require recovery.
+### Process capture and cleanup
 
-Candidate files use mode 0600 and directories 0700. Symlinks and special entries in evidence paths are rejected. Snapshot identities, duplicate keys, canonical bytes and content digest are checked when read. These are local integrity checks, not signatures or authorization. There is no filesystem snapshot or physical power-loss durability guarantee, and no defense against a hostile same-user process racing paths. Locks serialize cooperating surface operations; a same-named ordinary check lock may conservatively contend with a `surface-`-prefixed surface lock.
+Output capture uses a bounded writer that does not expose `io.ReaderFrom` shortcuts. Exceeding the stdout limit cancels the process, and stderr retains a bounded tail for diagnostics.
 
-[Public context binding](context-binding.md) uses the same captured environment for the before observation and extractor launch, with a fresh after/current capture. Changed or rejected context cannot publish a ready snapshot. Diff and approval revalidate context; blocked status fallbacks track progress but cannot grant authority. Surface content `digest` remains semantic and does not include observed context.
+On Unix, cancellation kills the shell process group, though detached processes stay outside that boundary. A leftover `running` record or a child holding inherited output open past the wait bound requires manual recovery because NARU never infers child exit from a free lock. Preserve the state file, inspect and stop surviving children, then move the affected candidate file before retrying. Never delete permanent lock files. Windows cancellation and process-tree runtime remain unverified in this baseline guide and can require manual recovery.
+
+### Storage integrity and context binding
+
+Candidate files use mode `0600` and directories use `0700`. Symlinks and special files in evidence paths are rejected. On read, NARU checks snapshot identities, duplicate keys, canonical bytes and content digests. These are local integrity checks without signatures or authorization. NARU provides no filesystem snapshot, no physical power-loss durability guarantee and no isolation from a hostile same-user process racing paths. Locks serialize cooperating surface operations, and an ordinary check lock with the same name may conservatively contend with a `surface-`-prefixed lock.
+
+With [public context binding](context-binding.md), the before observation and extractor launch share one captured environment, while after and current observations capture fresh context. Changed or rejected context prevents publishing a ready snapshot. Diff and approval revalidate context, and blocked status fallbacks track progress without granting authority. Surface content `digest` stays purely semantic and excludes observed context.
 
 ## Diff and empty results
 
-An approval record is read from `.naru/baselines/<surface>.json`. It contains the snapshot and review metadata in one file. Ordinary extraction never touches this path. Old bare snapshots remain readable for comparison but require explicit approval before they can produce `unchanged`. A record does not authenticate who approved it.
+Approved baselines live at `.naru/baselines/<surface>.json`, storing both the snapshot and review metadata in one file. Ordinary extraction never writes to this path. Older bare snapshots remain readable for comparison and require explicit approval before they can report `unchanged`. A stored record does not authenticate who approved it.
 
-Diff first requires a ready candidate whose input digest matches current files, definitions and declared public context. Missing, failed, running, recovery-required or stale candidates cannot produce an unchanged report. Corrupt state is an error, not a missing-baseline fallback.
+Diff requires a `ready` candidate whose input digest matches current files, definitions and declared public context. Missing, failed, running, recovery-required or stale candidates never produce `unchanged`, and corrupt state returns an error instead of falling back to a missing baseline.
 
-The report contains `surface_id`, `state`, `old_digest` (null if absent), `new_digest`, `input_digest`, `candidate_count`, `baseline_revision`, `definition_changed`, and sorted `added`, `removed`, `modified` arrays. Added/removed items include values; modified items include before/after values. The states are:
+The diff report includes `surface_id`, `state`, `old_digest` (`null` if absent), `new_digest`, `input_digest`, `candidate_count`, `baseline_revision`, `definition_changed`, and sorted `added`, `removed` and `modified` arrays. Added and removed items carry values, and modified items carry before and after values.
 
 | State | Meaning |
 | --- | --- |
 | `missing-baseline` | First candidate needs approval, including an explicitly empty first result |
-| `changed` | Content or extractor definition changed; review is required |
-| `approval-required` | A legacy bare snapshot has no review metadata |
+| `changed` | Content or extractor definition changed and requires review |
+| `approval-required` | Legacy bare snapshot has no review metadata |
 | `unchanged` | Content digest matches the existing baseline and the candidate is current |
 
-An explicit successful empty list can produce removals, but is never silently accepted as a deletion. No stdout, extraction errors and malformed JSON cannot produce an empty candidate. Version changes can produce `changed` even when item values match, indicated by `definition_changed`. Different input digests with the same observed content are expected; freshness and contract content remain separate.
+An explicit successful empty item list can report removals without silently accepting deletions. Empty stdout, extraction errors and malformed JSON cannot produce an empty candidate. Extractor version changes can report `changed` even when item values match, flagged by `definition_changed`. Different input digests with identical observed content are normal because input freshness and contract content stay separate.
 
 ## Interactive approval
 
@@ -51,34 +57,36 @@ An explicit successful empty list can produce removals, but is never silently ac
 naru baseline approve --json dummy.contract
 ```
 
-Approval requires real terminal stdin and stderr on macOS or Linux; stdout may be redirected. Other OSes reject approval until terminal support is implemented. There is no `--yes` or noninteractive bypass. The command prints the full diff and input/content digests to stderr, asks for a self-reported reviewer and reason, and requires `approve <full-new-digest>`. An empty candidate requires `approve empty <full-new-digest>` so removing every item is explicit.
+Approval requires real terminal stdin and stderr on macOS or Linux, while stdout may be redirected. Other operating systems reject approval until terminal support exists. There is no `--yes` flag or noninteractive bypass. The command prints the full diff plus input and content digests to stderr, prompts for a self-reported reviewer and reason, and requires typing `approve <full-new-digest>`. An empty candidate requires `approve empty <full-new-digest>` so clearing every item is explicit.
 
-Immediately before publication, NARU reacquires the surface lock, reloads config/candidate/baseline, and recomputes input freshness. It compares the candidate content digest, input digest, and exact baseline-file revision with the preview. Any change rejects approval; rerun extraction for stale inputs and review a fresh diff. This recheck does not rerun the extractor. Concurrent external file mutation is not isolated by a filesystem snapshot.
+Immediately before publishing, NARU reacquires the surface lock, reloads config, candidate and baseline, and recomputes input freshness. It compares the candidate content digest, input digest and exact baseline file revision against the preview. Any mismatch rejects approval without rerunning the extractor, so you must re-extract and review a fresh diff. Concurrent external edits are not isolated by a filesystem snapshot.
 
-The schema 1 record contains `snapshot` and `approval`. Approval includes a random `id`, `old_digest` (null for the first baseline), `new_digest`, `input_digest`, `reviewer`, `reason`, and UTC `approved_at`. Unknown/duplicate fields, invalid metadata and inconsistent digests are rejected. The record is written, synced and closed as one temporary file, then atomically renamed. Failure or interruption before publication preserves the prior baseline; no metadata sidecar can become half-published. An interruption or output error after publication may still leave an approved record: inspect the file or rerun diff before retrying. Physical power-loss durability is not guaranteed.
+The schema 1 baseline file combines `snapshot` and `approval` in one record. Approval stores a random `id`, `old_digest` (`null` for the first baseline), `new_digest`, `input_digest`, `reviewer`, `reason` and UTC `approved_at`. Unknown or duplicate fields, invalid metadata and inconsistent digests are rejected. NARU writes, syncs and closes one temporary file before atomically renaming it into place, so a failure or interruption before publication leaves the prior baseline intact with no half-published metadata sidecar. If an interruption or output error occurs after atomic publication, the new baseline may already be on disk, so inspect the file or rerun diff before retrying. Physical power-loss durability is not guaranteed.
 
-Terminal interaction is a review workflow, not proof of human identity. Another process with the same user's access can drive a terminal or edit local records. NARU does not claim approval authentication, hostile-process isolation, or automatic integration of surface results into existing check modes.
+Terminal interaction is a review workflow and does not prove human identity. Another process running as the same user can drive a terminal or modify local files. NARU makes no claim of approval authentication, hostile-process isolation or automatic integration of surface results into existing check modes.
 
 ## Exit codes and current boundary
 
-- Extract: 0 ready candidate, 1 unavailable/failed/invalid extraction, duplicate or recovery required, 64 usage/config/empty inputs, 70 storage/internal error, 130 caller interruption.
-- Approve: 0 published, 1 cancelled confirmation/stale or unavailable candidate/busy lock, 64 nonterminal or usage/config, 70 invalid review/storage/internal error, 130 interruption.
-- Diff: 0 unchanged, 1 missing baseline/change/approval or unavailable/stale candidate, 64 usage/config, 70 corrupt evidence/IO/internal error. Unavailable candidate diagnostics go to stderr; successful comparisons can use JSON stdout.
+| Command | Exit codes |
+| --- | --- |
+| `baseline extract` | `0` ready candidate, `1` unavailable/failed/invalid extraction, duplicate or recovery required, `64` usage/config/empty inputs, `70` storage/internal error, `130` caller interruption |
+| `baseline approve` | `0` published, `1` cancelled confirmation, stale/unavailable candidate or busy lock, `64` nonterminal or usage/config, `70` invalid review/storage/internal error, `130` interruption |
+| `baseline diff` | `0` unchanged, `1` missing baseline, change, approval needed or unavailable/stale candidate, `64` usage/config, `70` corrupt evidence/IO/internal error |
 
-A candidate alone does not satisfy existing check modes or hooks. There is no implicit surface-to-gate policy, automatic approval, relay, or remote execution. Minimum Go and Windows/Linux runtime evidence remain pending; cross-platform vet alone is not runtime testing.
+For `baseline diff`, diagnostics about unavailable candidates go to stderr while successful comparisons can emit JSON to stdout.
 
-Evidence: `TestSurfaceExtractionLifecycle`, `TestSurfaceCancellationAndRecovery`, `TestSurfaceCaptureLimit`, `TestSurfaceWorkdirRejectsSymlink`, `TestCandidateDiffLifecycle`, `TestCandidatePublicationFailure`, `TestBaselineCLI`, and `TestSnapshotValidation`.
+A candidate alone does not satisfy existing check modes or hooks. There is no implicit surface-to-gate policy, automatic approval, relay or remote execution. Minimum Go and Windows/Linux runtime evidence remain pending, and cross-platform `go vet` does not replace runtime testing.
 
-Approval evidence: `TestApprovalLifecycle`, `TestApprovalPreviewChanges`, `TestApprovalPublicationFailure`, `TestApprovalMalformedRecords`, `TestApprovalRequiresTTY`, and `TestApprovalReviewFlow`.
+Extraction and diff tests cover `TestSurfaceExtractionLifecycle`, `TestSurfaceCancellationAndRecovery`, `TestSurfaceCaptureLimit`, `TestSurfaceWorkdirRejectsSymlink`, `TestCandidateDiffLifecycle`, `TestCandidatePublicationFailure`, `TestBaselineCLI` and `TestSnapshotValidation`. Approval tests cover `TestApprovalLifecycle`, `TestApprovalPreviewChanges`, `TestApprovalPublicationFailure`, `TestApprovalMalformedRecords`, `TestApprovalRequiresTTY` and `TestApprovalReviewFlow`.
 
 ## Unresolved extractor cleanup
 
-After a Unix extractor exits, a bounded read-only process-group check detects remaining members even when an exit error hides the output wait limit. Remaining members or inspection errors publish `recovery/owner_lost`, never a reusable candidate. Caller interruption still returns exit 130. A subsequent extraction is refused until manual recovery. The runner does not repeatedly kill a numeric group ID after wait; the ID could belong to another group. Deliberately detached processes remain outside the process-group boundary.
+After a Unix extractor exits, a bounded read-only process-group check detects surviving members even when an exit error masks the output wait limit. Surviving members or inspection errors publish `recovery/owner_lost` and never produce a reusable candidate. Caller interruption still exits `130`, and further extraction is blocked until manual recovery. The runner avoids repeatedly signaling a numeric group ID after wait because the OS could reuse that ID for another group. Deliberately detached processes remain outside the process-group boundary.
 
 ## Required baselines in a mode
 
-Opt in with `mode_surfaces: {code: [api]}` alongside the existing `modes` check lists. Referenced modes and surfaces must exist; duplicate surface entries are rejected. Each mode still requires at least one check. Merely declaring a surface or selecting a pack does not make approval mandatory.
+Opt in by adding `mode_surfaces: {code: [api]}` alongside `modes` check lists. Referenced modes and surfaces must exist, duplicates are rejected, and every mode still needs at least one check. Declaring a surface or enabling a pack does not make approval mandatory on its own.
 
-`status`, Stop and pre-push require each selected surface to have a fresh candidate and an approved, unchanged baseline. Missing, stale, busy, malformed and unapproved evidence cannot pass. These commands neither run extraction nor approve changes. Run `naru baseline extract api`, inspect `naru baseline diff api`, then explicitly review and approve the intended change.
+`status`, Stop and pre-push require each selected surface to have both a fresh candidate and an approved, unchanged baseline. Missing, stale, busy, malformed and unapproved evidence cannot pass. These commands never extract candidates or approve changes. Run `naru baseline extract api`, inspect `naru baseline diff api`, and then explicitly review and approve the intended change.
 
-Reports with required surfaces use schema 3 and add `surfaces` rows containing state, input digest, candidate digest and baseline revision; check-only reports retain schema 2. JSON, text and Markdown use the same evaluation. Stop retains its documented NOT VERIFIED escape and selected mode; pre-push always evaluates the default mode and blocks on NOT VERIFIED. Surface progress changes the Stop repetition fingerprint. Locks protect individual resources, not a global filesystem snapshot. Policy violation reduction remains a separate workflow.
+Reports with required surfaces switch to schema 3 and add `surfaces` rows carrying state, input digest, candidate digest and baseline revision, while check-only reports stay on schema 2. JSON, text and Markdown outputs share one evaluation. Stop keeps its documented `NOT VERIFIED` escape and selected mode, and surface progress updates the Stop repetition fingerprint. Pre-push always evaluates `default_mode` and blocks on `NOT VERIFIED`. Locks protect individual resources without providing a global filesystem snapshot, and policy violation reduction remains a separate workflow.

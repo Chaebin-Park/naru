@@ -1,39 +1,49 @@
 # Linux input-page residency experiment
 
-NARU-043 adds a read-only experiment helper, `scripts/linux_cache_probe.py`. It does not change `naru` commands or enable cold-cache measurements. The existing measurement helper still refuses `--cache-mode cold-cache`.
+NARU-043 introduces `scripts/linux_cache_probe.py`, a read-only helper for observing Linux input-page residency. It does not change `naru` CLI commands or unlock `--cache-mode cold-cache` in `scripts/measure-status.py`.
 
-`Fixture` pins a private, owner-only flat directory and nonempty, single-link regular files before reset. Open descriptors and device/inode/owner/mode/link-count/size/mtime/ctime identities bind repeated probes to those files. File-set changes, replacements, symlinks, unexpected ownership, externally writable files and mutations observed during a probe are rejected. Preparation must establish content hashes before reset; this helper deliberately does not hash or read input bytes during snapshots. It does not defend against a hostile same-user process or provide an atomic filesystem snapshot.
+## Summary
 
-On Linux, `resident_pages` maps each file with `PROT_READ | MAP_SHARED`, without `MAP_POPULATE` or accessing the mapped bytes, queries `mincore`, then unmaps it. An unsupported platform, mmap/mincore/munmap error, impossible page count or invalid residency count is an error. A snapshot includes total/resident pages and monotonic start/end timestamps. `require_nonresident` rejects empty/partial/resident results; it does not turn zero residency into performance evidence.
+| Aspect | Detail |
+| --- | --- |
+| Conclusion | On 2026-11-10, the isolated-guest control verified `257/257` resident pages after preparation, `0/257` on two consecutive post-reset read-only probes, and `257/257` after content-verified re-read with zero cleanup errors. |
+| Tested environment | Disposable Rocky Linux 9.8 aarch64 VM, kernel `5.14.0-687.12.1.el9_8.aarch64`, Python 3.9.25, XFS, one synthetic `1,048,577`-byte file (`257` pages). |
+| Limitations | Point-in-time guest RAM page-cache control only. Establishes no status latency, no 30-sample benchmark, and no cold host, hypervisor or storage-controller caches. Public CLI `cold-cache` stays blocked. |
 
-Run the POSIX rejection suite (Linux or macOS) with:
+## Read-only probe design
+
+`Fixture` pins a private, owner-only flat directory and nonempty, singly linked regular files before reset, using open file descriptors plus `device`, `inode`, `owner`, `mode`, `link-count`, `size`, `mtime` and `ctime` to bind repeated probes. File-set changes, replacements, symlinks, unexpected ownership, group/other-writable files and mid-probe mutations all fail. Preparation must compute content hashes before reset because this helper deliberately skips reading file bytes during snapshots. It provides neither an atomic filesystem snapshot nor defense against a hostile same-user process.
+
+On Linux, `resident_pages` maps each file with `PROT_READ | MAP_SHARED` without `MAP_POPULATE` or byte reads, queries `mincore`, and unmaps immediately. Unsupported platforms, `mmap`/`mincore`/`munmap` errors, impossible page counts and invalid residency values raise errors. Snapshots record total pages, resident pages and monotonic start/end timestamps. `require_nonresident` rejects empty, partial or resident snapshots without turning zero residency into a performance claim.
+
+Run the POSIX rejection suite on Linux or macOS.
 
 ```sh
 python3 -B scripts/test_linux_cache_probe.py
 go test ./internal/cli -run '^TestLinuxCacheProbeHelper$' -count=1
 ```
 
-Windows skips this suite because it requires POSIX descriptor and permission semantics. Injected probes in these tests exercise failure decisions, not kernel behavior. They cover zero/partial residency, invalid counts, unavailable probes, unsafe input types/ownership, file replacement/mutation and unsupported systems. The helper contains no cache-reset CLI, privileged subprocess or `/proc/sys/vm/drop_caches` write.
+Windows skips these tests because they require POSIX descriptor and permission semantics. Mocked probe tests verify rejection logic (zero/partial residency, bad counts, missing probes, unsafe types/ownership, replacement/mutation and unsupported OS) rather than Linux kernel behavior. The helper contains no cache-reset CLI, privileged subprocess or `/proc/sys/vm/drop_caches` write.
 
 ## Separate isolated-guest control
 
-A separately controlled disposable Linux VM is required for an actual reset trial. Before sending commands, the local controller checks the selected clone identity and running state, no NIC and no folder sharing; the operator has already verified clipboard/USB redirection are disabled. Neither a guest root check nor a user-provided UUID alone proves isolation. Do not run a reset in the personal host, Docker Desktop's shared Linux VM or a production guest.
+Real reset trials require a separately controlled disposable Linux VM. Before issuing commands, the host controller confirms the clone identity and running state, absent NIC and absent folder sharing, while the operator confirms disabled clipboard and USB redirection. Neither guest root access nor a user-supplied UUID proves isolation. Never run cache resets on a personal host, Docker Desktop's shared Linux VM or a production guest.
 
-The integration controller prepares a synthetic file on the guest's ordinary disk filesystem, fixes its content identity and opens `Fixture` before reset. It then:
+The controller creates a synthetic file on the guest's ordinary disk filesystem, records its content hash, opens `Fixture` before reset, and executes five steps.
 
-1. Observes all pages resident after preparation and verifies this warm result is rejected as nonresident.
-2. Flushes the fixture descriptors with `fsync`, runs `sync`, then requests clean page-cache eviction with value 1 inside that verified guest only. Open/write/close failures abort the trial.
-3. Takes two consecutive read-only probes; both must report zero resident pages. This negative control also detects a probe which itself faults the input into cache.
-4. Re-reads and verifies the synthetic content, then requires all pages resident again. An always-zero probe cannot pass this positive control.
-5. Preserves kernel, boot identity, helper SHA-256, content hash, reset timing and raw snapshots privately, then removes its temporary fixture. Guest identifiers and private filesystem paths are not public fixtures.
+1. Observe all pages resident after preparation and confirm the warm snapshot fails `require_nonresident`.
+2. Call `fsync` on fixture descriptors, run `sync`, and write `1` to drop clean page cache inside that verified guest only, aborting on any open/write/close error.
+3. Run two consecutive read-only probes requiring zero resident pages on both, verifying the probe itself does not fault input pages back into RAM.
+4. Re-read and verify the synthetic bytes, then require all pages resident again so an always-zero probe cannot pass.
+5. Save kernel, boot ID, helper SHA-256, content hash, reset timing and raw snapshots privately, then delete the temporary fixture without committing guest IDs or private paths.
 
-No retry silently converts a failed reset or a partially resident result into success. Zero residency after reset also excludes remaining dirty input data pages at that snapshot; this experiment does not separately report guest-wide dirty-page counters. There is no status timing or thirty-sample performance conclusion here.
+No retry silently turns a failed reset or partial residency into a pass. Zero residency after reset also rules out dirty input pages at that instant, though guest-wide dirty-page counters are not reported separately and no status timing or 30-sample benchmark is collected here.
 
-`mincore` gives a point-in-time observation. Other readers, readahead or later activity can change residency immediately afterward. Two zero probes are a control, not proof of absence of all intervening or future readers. The [controller-only status protocol](linux-status-measurement.md#controller-only-input-cold-collection-e03b-3--naru-047) now binds input identities, reader control and the fixed probe-to-start gap. Its actual reset remains confined to a separately host-verified isolated guest; ordinary CLI cold requests remain blocked. Guest RAM page-cache results say nothing about host, hypervisor or storage-controller cache temperatures.
+`mincore` reports a point-in-time snapshot that other readers, readahead or later I/O can alter immediately, so two zero probes act as a negative control rather than proof against intervening or future readers. The [controller-only status protocol](linux-status-measurement.md#controller-only-input-cold-collection-e03b-3--naru-047) binds input identities, reader control and the fixed probe-to-start ceiling while keeping actual resets restricted to a host-verified isolated guest and leaving public CLI cold requests blocked. Guest RAM page residency says nothing about host, hypervisor or storage-controller caches.
 
 ## Observed guest control (2026-11-10)
 
-The isolated Rocky Linux 9.8 aarch64 guest, kernel `5.14.0-687.12.1.el9_8.aarch64`, ran the controller with Python 3.9.25 on XFS. Its one synthetic file contained 1,048,577 bytes (257 pages). The controller payload's length and SHA-256 were checked after console transfer, and its execution repeated the hash check before any reset. An earlier corrupted console transfer failed decoding and was not counted as an executed control.
+On 2026-11-10, the isolated Rocky Linux 9.8 aarch64 guest (`5.14.0-687.12.1.el9_8.aarch64`, Python 3.9.25, XFS) ran the controller over one synthetic `1,048,577`-byte file (`257` pages). Controller length and SHA-256 were verified after console transfer and rechecked before reset (an earlier corrupted transfer failed decoding and was excluded).
 
 | Observation | Resident / total pages |
 | --- | --- |
@@ -42,10 +52,8 @@ The isolated Rocky Linux 9.8 aarch64 guest, kernel `5.14.0-687.12.1.el9_8.aarch6
 | Second probe without reading input | 0 / 257 |
 | Content-verified re-read | 257 / 257 |
 
-All controller assertions passed and the console returned without a cleanup error. The tested helper SHA-256 was `a51ee10832ab609d60aa6e1c45b276a14188154bcdf1105f5a1ed474400bd5ef`. Guest raw JSON, boot identity and console screenshots remain private; the results above were read from the console, not collected by the portable test suite or transferred as a raw JSON artifact. The original VM stayed stopped. The clone API and clone-specific runtime disk path established the selected guest, but the original disk hash and clone backing chain were not directly inspected.
-
-This is one synthetic residency/reset control, not a status benchmark or cold-performance attestation. The snapshot, reader and storage-cache limitations above still apply. E03 must establish measurement ordering and input/reader controls before P11 can collect warm/cold samples.
+Every assertion passed and the console exited cleanly. The tested helper had SHA-256 `a51ee10832ab609d60aa6e1c45b276a14188154bcdf1105f5a1ed474400bd5ef`. Raw guest JSON, boot ID and console screenshots remain private because these results were read from the console rather than exported as raw JSON or gathered by portable tests. The original VM stayed stopped, and the clone API plus clone-specific runtime disk path established the selected guest without directly inspecting the original disk hash or backing chain. This single synthetic control establishes no status benchmark or cold-performance claim, and E03 builds measurement ordering and reader controls on top of it before P11 warm/cold sampling.
 
 ## Sources
 
-The Linux [mincore manual](https://man7.org/linux/man-pages/man2/mincore.2.html) defines the residency bitmap and its snapshot limitation. The kernel's [drop_caches documentation](https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches) distinguishes page-cache eviction from inode/dentry reclamation, explains dirty data and sync, and warns of system-wide performance effects. These semantics motivate the isolated-guest boundary; they do not certify this controller or a particular sample.
+The Linux [mincore manual](https://man7.org/linux/man-pages/man2/mincore.2.html) documents residency bitmaps and snapshot limits, and the kernel's [drop_caches documentation](https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches) separates page-cache eviction from inode/dentry reclamation, explains dirty data and `sync`, and warns of system-wide impacts. Those kernel semantics motivate the isolated-guest boundary without certifying this controller or any specific run.
