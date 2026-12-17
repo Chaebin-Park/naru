@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-087",
+  "previous": "NARU-086",
+  "base": "0c00ad782d5f2ae91fff954b2836a7b52ed42f18",
+  "status": "active",
+  "plan": {
+    "title": "Require current policy approval in team CI and publish v0.9.0",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Bind policy changes to a trusted human reviewer, current PR head, base and changed Git entries. Reject stale, dismissed, unauthorized or incomplete reviews.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      },
+      {
+        "id": "AC-2",
+        "description": "Report actionable PR decisions, recheck approval at receive time and preserve the reviewed workflow boundaries.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCIWorkflow"
+      },
+      {
+        "id": "AC-3",
+        "description": "Document setup and limitations in English and Korean. Verify upgrade and rollback, release attestations, offline checks and public files.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "Source example only. Review changes require a full rerun. No changes to GitHub branch settings or claims of hosted enforcement."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
