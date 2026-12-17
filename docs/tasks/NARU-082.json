@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-082",
+  "previous": "NARU-081.1",
+  "base": "495458d79e92f17292bdccf0bf9b5aaab6d6cb60",
+  "status": "active",
+  "plan": {
+    "title": "Define a trusted GitHub PR check contract",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Bind a single open PR to its repository ID, base branch, base SHA, head SHA and a two-parent merge candidate. Require the same reviewed workflow bytes at the base and candidate.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      },
+      {
+        "id": "AC-2",
+        "description": "Pin mandatory jobs and the definition digest in a controller outside the PR checkout. Refuse missing files, substituted definitions, invalid revisions and wrong parents.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      }
+    ],
+    "limitations": [
+      "Reference integration for GitHub.com and a reviewed Go workflow. Execution and publishing are separate tasks."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
