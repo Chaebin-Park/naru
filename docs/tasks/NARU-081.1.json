@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-081.1",
+  "previous": "NARU-081",
+  "base": "dab078d0f69c758261282e192418b85e3b3e9de9",
+  "status": "active",
+  "plan": {
+    "title": "Improve readability and navigation across public Markdown guides",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Rewrite the Korean and English entry points around setup, daily use and recovery. Keep CLI examples accurate and the two guides aligned.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestDoctorShare"
+      },
+      {
+        "id": "AC-2",
+        "description": "Edit the active reference and how-to guides for scannability while retaining command syntax, safety constraints, working links and exact evidence.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestRepositoryPackCLI"
+      },
+      {
+        "id": "AC-3",
+        "description": "Review release and verification documentation without changing workflow requirements, measured outcomes or published release history.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "Editorial work only. Preserve contributor and agent rules, historical release notes, commands and runtime behavior."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
