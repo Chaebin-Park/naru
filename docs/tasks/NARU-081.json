@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-081",
+  "previous": "NARU-080",
+  "base": "b989a54582ac9d0b7f9e125ac2629f13c388eba1",
+  "status": "active",
+  "plan": {
+    "title": "Safe Git hook lifecycle and shareable prerequisite diagnostics for v0.7.0",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Repeat installation without changing a current script, migrate the exact previous script, and remove only recognized scripts. Preserve edited hooks, manager configuration, symlinks and project files.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestHookLifecycle"
+      },
+      {
+        "id": "AC-2",
+        "description": "Expose an opt-in count-only JSON doctor summary with fixed fields and no user text on success, invalid config or missing prerequisites. Preserve regular doctor and exit semantics.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestDoctorShare"
+      },
+      {
+        "id": "AC-3",
+        "description": "Verify pre-push execution and record a disposable live agent Stop block and recovery. Document boundaries in English and Korean.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestHooksInstallAndExecute"
+      }
+    ],
+    "limitations": [
+      "The pre-push hook is shared by linked worktrees. Require exclusive access to the hooks directory. Explicit install --force replaces regular files without backup. A prerequisite summary proves neither agent activation nor successful checks."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
