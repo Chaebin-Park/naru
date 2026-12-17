@@ -71,13 +71,15 @@ Usage:
   naru init [--force]                 create .naru/config.yaml for this repository
   naru check [--mode M] [check...]    run checks and record receipts
   naru inputs [--json] <check>        preview declared inputs without running a check
+  naru doctor --share                 emit a count-only JSON prerequisite summary
   naru doctor [--mode M] [--json]     diagnose local check prerequisites without execution or repair
   naru status [--mode M] [--json | --markdown]     show whether required checks pass for the current files
   naru mode [name | --clear]          show or set the mode for this working copy
   naru gate stop                      agent Stop hook: exit 2 with reasons unless satisfied
   naru gate pre-tool                  agent PreToolUse hook: block edits to .naru/ and mode changes
   naru gate pre-push                  require fresh default_mode receipts and no NOT VERIFIED record
-  naru hooks install [--force]        install a Git pre-push hook (preserve existing hooks by default)
+  naru hooks install [--force]        install or refresh the Git pre-push hook
+  naru hooks update|uninstall         manage only recognized naru hooks
   naru baseline extract|diff|approve [--json] <surface>  extract a candidate or compare it to a baseline
   naru policy list|test|check|bootstrap|approve [--json]  inspect policies and approve violation reductions
   naru relay new|submit [--json]      request and submit human-executed check evidence
@@ -425,29 +427,38 @@ func cmdGate(args []string, env Env) int {
 }
 
 func cmdHooks(args []string, env Env) int {
-	if len(args) == 0 || args[0] != "install" {
-		_, _ = fmt.Fprintln(env.Stderr, "naru: usage: naru hooks install [--force]")
+	const usage = "naru: usage: naru hooks install [--force] | update | uninstall"
+	if len(args) == 0 || (args[0] != "install" && args[0] != "update" && args[0] != "uninstall") {
+		_, _ = fmt.Fprintln(env.Stderr, usage)
 		return exitUsage
 	}
-	fs := newFlags("hooks install", env)
-	force := fs.Bool("force", false, "replace an existing regular pre-push hook")
+	op := args[0]
+	fs := newFlags("hooks "+op, env)
+	var force bool
+	if op == "install" {
+		fs.BoolVar(&force, "force", false, "replace an existing regular pre-push hook")
+	}
 	if err := fs.Parse(args[1:]); err != nil {
 		return exitUsage
 	}
 	if fs.NArg() != 0 {
-		_, _ = fmt.Fprintln(env.Stderr, "naru: usage: naru hooks install [--force]")
+		_, _ = fmt.Fprintln(env.Stderr, usage)
 		return exitUsage
 	}
 	root, _, code := project(env)
 	if code != exitOK {
 		return code
 	}
-	p, err := hooks.Install(root, *force)
+	p, err := hooks.Manage(root, op, force)
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "naru: %v\n", err)
 		return exitNotDone
 	}
-	_, _ = fmt.Fprintf(env.Stdout, "installed %s; keep naru on PATH (linked worktrees share Git hooks)\n", p)
+	if op == "uninstall" {
+		_, _ = fmt.Fprintf(env.Stdout, "removed or already absent: %s (linked worktrees share Git hooks)\n", p)
+	} else {
+		_, _ = fmt.Fprintf(env.Stdout, "installed %s; keep naru on PATH (linked worktrees share Git hooks)\n", p)
+	}
 	return exitOK
 }
 

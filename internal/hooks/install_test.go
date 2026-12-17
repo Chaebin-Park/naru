@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -84,5 +85,43 @@ func TestInstallProtectsManagedAndSpecialHooks(t *testing.T) {
 	}
 	if _, err := Install(sub, false); err == nil {
 		t.Fatal("installed for nested project")
+	}
+}
+
+func TestManagedHookBoundaries(t *testing.T) {
+	root := t.TempDir()
+	git(t, root, "init", "-q")
+	hook, err := Install(root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"update", "uninstall"} {
+		git(t, root, "config", "core.hooksPath", "custom")
+		if _, err := Manage(root, op, false); err == nil {
+			t.Fatalf("%s accepted hook manager", op)
+		}
+		git(t, root, "config", "--unset", "core.hooksPath")
+	}
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(hook, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, op := range []string{"install", "update"} {
+			if _, err := Manage(root, op, false); err == nil {
+				t.Fatalf("%s accepted disabled hook", op)
+			}
+		}
+	}
+	dir := filepath.Dir(hook)
+	if err := os.Rename(dir, dir+".saved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(dir+".saved", dir); err != nil {
+		t.Skip(err)
+	}
+	for _, op := range []string{"install", "update", "uninstall"} {
+		if _, err := Manage(root, op, false); err == nil {
+			t.Fatalf("%s followed redirected directory", op)
+		}
 	}
 }

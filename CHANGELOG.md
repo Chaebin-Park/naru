@@ -6,6 +6,17 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- Update or uninstall recognized Git pre-push hooks with `naru hooks update` and `naru hooks uninstall`. Repeated installation preserves a current script and migrates the original legacy script.
+- Share aggregate prerequisite counts and readiness without project text using `naru doctor --share`.
+
+### Changed
+
+- Hook management refuses redirected hook directories. On Unix, normal installation and update refuse disabled scripts.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

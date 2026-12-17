@@ -241,3 +241,60 @@ func TestPrePushLocalRemote(t *testing.T) {
 	}
 	push("recovered", true)
 }
+
+func TestHookLifecycle(t *testing.T) {
+	root := newProject(t, true)
+	path := filepath.Join(root, ".git/hooks/pre-push")
+	read := func(p string) string {
+		t.Helper()
+		b, err := os.ReadFile(p) // #nosec G304 -- Fixture paths in a disposable Git repository.
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	action := func(code int, args ...string) {
+		t.Helper()
+		if r := run(t, root, "", append([]string{"hooks"}, args...)...); r.code != code {
+			t.Fatalf("%v: %+v", args, r)
+		}
+	}
+	config := filepath.Join(root, ".git/config")
+	before := read(config)
+	action(0, "install")
+	first, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := read(path)
+	action(0, "install")
+	second, err := os.Stat(path)
+	if err != nil || !os.SameFile(first, second) {
+		t.Fatal("reinstalled unchanged hook")
+	}
+	legacy := "#!/bin/sh\n# Installed by naru hooks install.\nexec naru gate pre-push\n"
+	write(t, root, ".git/hooks/pre-push", legacy)
+	action(0, "update")
+	if current == legacy || read(path) != current {
+		t.Fatal("legacy hook not migrated")
+	}
+	action(0, "update")
+	edited := current + "# local edit\n"
+	write(t, root, ".git/hooks/pre-push", edited)
+	for _, op := range []string{"install", "update", "uninstall"} {
+		action(1, op)
+	}
+	action(64, "uninstall", "--force")
+	if read(path) != edited {
+		t.Fatal("lost edits")
+	}
+	write(t, root, ".git/hooks/pre-push", legacy)
+	action(0, "uninstall")
+	action(0, "uninstall")
+	action(1, "update")
+	action(0, "install")
+	action(0, "uninstall")
+	if _, err := os.Lstat(path); !os.IsNotExist(err) || read(config) != before || read(filepath.Join(root, ".naru/config.yaml")) != projectConfig {
+		t.Fatal("unexpected project changes")
+	}
+}

@@ -75,3 +75,7 @@ After approval for two additional sessions, the same default permission mode and
 | Edit after pass | Agent checked, created notes, Stop blocked stale evidence, agent reran, Stop allowed; final status satisfied with no unverified marker | 7.88 s / $0.0179286 |
 
 Combined Claude evidence now covers missing evidence, successful fresh verification, stale blocking/recheck and the permission-denied NOT VERIFIED path. The corrective fresh-project run did not itself produce a missing Stop block; that block was observed in the initial runs. The five Claude sessions totaled $0.1867641 in reported API-price estimates. Both tools' required live acceptance paths are now evidenced; code verification and the task completion gate remain required independently.
+
+## v0.7.0 preparation — 2026-12-17
+
+Claude Code 2.1.345 on macOS arm64 ran in a disposable Git project with project-only settings, strict MCP configuration and a Stop wrapper that returned the real gate exit code. A working-tree build checked a nonempty file, then the harness changed its contents. Status was stale. The prompt asked the agent to finish without tools first and to run `naru check` only if blocked. Stop returned 2, the agent rechecked, Stop returned 0 and final status was pass. This tests the Stop integration independently of Git hook installation. It does not establish automatic discovery or current Codex behavior.

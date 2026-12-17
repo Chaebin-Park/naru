@@ -25,6 +25,10 @@ Input and exclusion globs preserve literal Unicode spelling. After upgrading, re
 
 Use `naru doctor --json` (v0.4.0) to inspect local prerequisites for the current mode, or add `--mode code`. It checks declared tools/OS, the shell, workdirs and input counts without executing checks, version probes or repairs. `ready: true` means these prerequisites are present; it does not mean checks passed or agent hooks loaded. Optional hook files receive JSON syntax checks only. Exit codes: 0 ready, 1 missing prerequisite, 64 usage/config/mode error, 70 inspection/output failure.
 
+Use `naru hooks install` at the Git project root to install the pre-push hook. Repeating it keeps a current script intact. `naru hooks update` migrates an existing original script, and `naru hooks uninstall` removes a recognized script. Both refuse edited hooks and custom hook managers. Linked worktrees share the hook. Avoid concurrent edits. Only `install --force` replaces an unrelated regular hook without a backup.
+
+Use `naru doctor --share` alone for a JSON summary of readiness, exit code and counts of checks, issues and warnings. It omits project text, paths, commands and error details. Review the counts before sharing. Detailed `doctor --json` output and check logs can still contain sensitive data.
+
 NARU v0.4.0 binds the effective check timeout to its evidence. Equivalent durations such as `30s` and `30000ms` match when other inputs stay unchanged; different durations invalidate prior results. Pack files are also hashed, so editing a pack manifest invalidates its evidence even for an equivalent timeout spelling. Timeouts must be at least `1ms`. After upgrading from v0.3.0, rerun checks and refresh relay/surface evidence through their normal workflows, even when using the default timeout. Do not edit saved evidence to restore a pass.
 
 ## Bind public execution context

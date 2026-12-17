@@ -7,19 +7,29 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
-const script = "#!/bin/sh\n# Installed by naru hooks install.\nexec naru gate pre-push\n"
+const script = "#!/bin/sh\n# naru pre-push v1; local edits disable managed updates.\nexec naru gate pre-push\n"
+const legacy = "#!/bin/sh\n# Installed by naru hooks install.\nexec naru gate pre-push\n"
 
-// Install preserves existing hooks unless force is explicit. Custom hook
+// Install migrates known scripts and preserves other hooks unless forced. Custom hook
 // managers remain responsible for their own files, even with force.
-func Install(root string, force bool) (path string, retErr error) {
+func Install(root string, force bool) (string, error) {
+	return Manage(root, "install", force)
+}
+
+// Manage requires exclusive access to the shared hook directory.
+func Manage(root, op string, force bool) (path string, retErr error) {
+	if (op != "install" && op != "uninstall" && op != "update") || (force && op != "install") {
+		return "", errors.New("invalid hook operation")
+	}
 	// Installing into an inherited repository context could change another
 	// working copy. Require an ordinary invocation for this mutating command.
 	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"} {
 		if os.Getenv(key) != "" {
-			return "", fmt.Errorf("unset %s before installing hooks", key)
+			return "", fmt.Errorf("unset %s before managing hooks", key)
 		}
 	}
 	git := func(args ...string) (string, error) {
@@ -55,20 +65,49 @@ func Install(root string, force bool) (path string, retErr error) {
 	if !filepath.IsAbs(p) {
 		p = filepath.Join(root, p)
 	}
-	if info, err := os.Lstat(p); err == nil {
-		if !force {
-			return "", fmt.Errorf("hook already exists at %s; integrate manually or use --force to replace it", p)
-		}
+	if dir, err := os.Lstat(filepath.Dir(p)); err == nil && !dir.IsDir() {
+		return "", errors.New("refusing redirected hooks directory")
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	info, err := os.Lstat(p)
+	exists := err == nil
+	if exists {
 		if !info.Mode().IsRegular() {
-			return "", fmt.Errorf("refusing to replace a non-regular hook at %s", p)
+			return "", fmt.Errorf("refusing non-regular hook at %s", p)
+		}
+		if !force {
+			if info.Size() != int64(len(script)) && info.Size() != int64(len(legacy)) {
+				return "", errors.New("unrecognized pre-push hook; integrate manually")
+			}
+			data, err := os.ReadFile(p) // #nosec G304 -- Git-resolved regular hook in the selected repository.
+			if err != nil {
+				return "", err
+			}
+			if string(data) != script && string(data) != legacy {
+				return "", errors.New("unrecognized pre-push hook; integrate manually")
+			}
+			if op == "uninstall" {
+				return p, os.Remove(p)
+			}
+			if runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0 {
+				return "", errors.New("pre-push hook is disabled; review its permissions before installing")
+			}
+			if string(data) == script {
+				return p, nil
+			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
+	} else if op == "uninstall" {
+		return p, nil
+	} else if op == "update" {
+		return "", errors.New("no pre-push hook; run naru hooks install")
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { // #nosec G301 -- Git hook directories are intentionally readable and searchable by repository users.
 		return "", err
 	}
-	if !force {
+	if !exists {
 		f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755) // #nosec G302 G304 -- Git must execute the installed hook; script contains no secrets. Path comes from git for the verified working tree; exclusive creation refuses existing entries.
 		if err != nil {
 			return "", err
@@ -80,7 +119,7 @@ func Install(root string, force bool) (path string, retErr error) {
 		}
 		return p, nil
 	}
-	// Rename a complete executable file so force never truncates the old hook.
+	// Rename a complete executable file so replacement never truncates the old hook.
 	f, err := os.CreateTemp(filepath.Dir(p), ".naru-pre-push-*")
 	if err != nil {
 		return "", err

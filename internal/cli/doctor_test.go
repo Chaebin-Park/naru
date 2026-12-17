@@ -165,3 +165,31 @@ func TestDoctorBoundaries(t *testing.T) {
 		t.Fatalf("JSON output failure exit %d", code)
 	}
 }
+
+func TestDoctorShare(t *testing.T) {
+	root := newProject(t, false)
+	const secret = "privateMarker987"
+	write(t, root, ".claude/settings.json", secret)
+	write(t, root, ".naru/config.yaml", strings.ReplaceAll(projectConfig, "has-ok", secret))
+	check := func(code, checks, issues int) {
+		t.Helper()
+		r := run(t, root, "", "doctor", "--share")
+		var m map[string]any
+		if r.code != code || r.stderr != "" || strings.Contains(r.stdout, secret) || json.Unmarshal([]byte(r.stdout), &m) != nil || len(m) != 7 || m["schema"] != float64(1) || m["scope"] != "prerequisite-summary" || m["ready"] != (code == 0) || m["exit_code"] != float64(code) || m["checks"] != float64(checks) || m["issues"] != float64(issues) {
+			t.Fatalf("summary: %+v", r)
+		}
+		if _, ok := m["warnings"].(float64); !ok {
+			t.Fatal("missing warning count")
+		}
+	}
+	check(0, 1, 0)
+	if err := os.Remove(filepath.Join(root, "src/value.txt")); err != nil {
+		t.Fatal(err)
+	}
+	check(1, 1, 1)
+	write(t, root, ".naru/config.yaml", secret+": [")
+	check(64, 0, 0)
+	if r := run(t, root, "", "doctor", "--share", "--"+secret); r.code != 64 || strings.Contains(r.stderr+r.stdout, secret) {
+		t.Fatal(r)
+	}
+}

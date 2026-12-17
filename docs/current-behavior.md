@@ -101,6 +101,8 @@ No configured command, selected-input content hashing or receipt evaluation runs
 
 ## Local prerequisite diagnosis (NARU-061)
 
+`naru doctor --share` is a standalone JSON summary (schema 1, scope `prerequisite-summary`). It exposes only `ready`, `exit_code`, and aggregate counts `checks`, `issues` and `warnings`. Issues count per-check findings. Configuration errors can have zero inspected checks and zero issues, so inspect the exit code. No user-provided strings are copied. This does not sanitize any other output.
+
 `naru doctor [--mode M] [--json]` reports schema 1 with scope `local-check-prerequisites`, mode/source, per-check selected input counts and issues, optional hook-file states and warnings. Mode selection uses the normal precedence; an unreadable stored mode is reported when neither an explicit flag nor environment mode overrides it. Prerequisites reuse `environment.Inspect`: supported OS, implicit POSIX shell and declared executables on this process's PATH. Each check reports its first unavailable environment prerequisite, directory availability and file-list selection.
 
 The command does not execute check commands, version probes, hooks, receipt evaluation, installation or repair, and does not write runtime state. Directory inspection does not probe execution permissions. It does not establish selected-file readability/content identity, dependency completeness, tool versions, service health, policy/baseline satisfaction or live hook loading. Configuration loading retains normal pack validation and hashing. Optional `.claude/settings.json` and `.codex/hooks.json` are only checked for presence and a JSON object within 1 MiB; their contents are never printed. Missing files are informational; malformed, oversized, unreadable or nonregular files produce advisory warnings. The current process's `naru` PATH availability is also advisory. Agent processes can have a different environment.
@@ -120,7 +122,8 @@ Flags precede positional arguments. Subcommand flag parsing uses Go's `flag` pac
 | `gate stop` | Read hook JSON from stdin; check selected mode | 0 allow (including unverified escape), 2 block, 64 invalid gate invocation |
 | `gate pre-tool` | Guard recognized edits to `.naru/` and mode changes; shell detection is heuristic | 0 allow, 2 block, 64 invalid gate invocation |
 | `gate pre-push` | Require default-mode receipts and absence of unverified state; no execution of checks | 0 allow, 1 block, 64 invalid gate invocation |
-| `hooks install` | `--force`; preserve existing hooks by default; refuse custom `core.hooksPath` and inherited Git directory overrides | 0 installed, 1 refused/failed, 64 usage/config, 70 project lookup internal error |
+| `hooks update`, `hooks uninstall` | Only exact current or legacy pre-push scripts. Update requires an existing hook. Removal accepts absence. Refuse custom managers, redirected hook directories and non-regular files. Unix installation and update refuse owner-disabled scripts. Keep exclusive access across linked worktrees. | 0 success, 1 refused/failed, 64 usage/config, 70 project lookup internal error |
+| `hooks install` | `--force`; keep the current script, migrate the exact legacy script, preserve other hooks by default; refuse custom `core.hooksPath` and inherited Git directory overrides | 0 installed, 1 refused/failed, 64 usage/config, 70 project lookup internal error |
 | `version`, `--version` | Build override, module version, then `dev` | 0 |
 
 A check command's exit code is stored in the receipt. It is not necessarily the CLI exit code: a command exiting 3 produces a failed receipt with `exit_code: 3` and CLI exit 1.

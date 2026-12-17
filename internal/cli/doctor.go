@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 
 	"github.com/Chaebin-Park/naru/internal/config"
 	"github.com/Chaebin-Park/naru/internal/environment"
@@ -41,20 +42,45 @@ type doctorReport struct {
 }
 
 func cmdDoctor(args []string, env Env) int {
+	share := slices.Contains(args, "--share")
+	if share {
+		if len(args) != 1 {
+			_, _ = fmt.Fprintln(env.Stderr, "Usage: naru doctor --share")
+			return exitUsage
+		}
+		args = nil
+	}
 	fs := newFlags("doctor", env)
 	asJSON := fs.Bool("json", false, "emit a versioned diagnostic report")
 	modeFlag := fs.String("mode", "", "mode whose local prerequisites to inspect")
 	fs.Usage = func() {
-		_, _ = fmt.Fprintln(env.Stderr, "Usage: naru doctor [--mode M] [--json]\nInspects local prerequisites without running checks, version probes, installation or repair.")
+		_, _ = fmt.Fprintln(env.Stderr, "Usage: naru doctor [--mode M] [--json] | naru doctor --share\nInspects local prerequisites without running checks, version probes, installation or repair.")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
 	r := doctorReport{Schema: 1, Scope: "local-check-prerequisites", Checks: []doctorCheck{}, Hooks: []doctorHook{}, Warnings: []diagnosticError{}}
+	emit := func(code int) int {
+		if !share {
+			return writeDoctorReport(env, r, *asJSON, code)
+		}
+		// Only literals and aggregate counts cross the sharing boundary.
+		issues := 0
+		for _, c := range r.Checks {
+			issues += len(c.Issues)
+		}
+		if err := json.NewEncoder(env.Stdout).Encode(map[string]any{
+			"schema": 1, "scope": "prerequisite-summary", "ready": r.Ready, "exit_code": code,
+			"checks": len(r.Checks), "issues": issues, "warnings": len(r.Warnings),
+		}); err != nil {
+			return exitInternal
+		}
+		return code
+	}
 	fail := func(code int, reason, message string) int {
 		r.Error = &diagnosticError{Code: reason, Message: message}
-		return writeDoctorReport(env, r, *asJSON, code)
+		return emit(code)
 	}
 	if fs.NArg() != 0 {
 		return fail(exitUsage, "usage", "use naru doctor [--mode M] [--json]")
@@ -99,7 +125,7 @@ func cmdDoctor(args []string, env Env) int {
 		r.Warnings = append(r.Warnings, diagnosticError{Code: "naru_path", Message: "naru is not on this process's PATH; check the agent's PATH before using hooks"})
 	}
 	r.Ready = code == exitOK
-	return writeDoctorReport(env, r, *asJSON, code)
+	return emit(code)
 }
 
 func inspectDoctorCheck(root, name string, check config.Check, exclude []string) (doctorCheck, int) {
