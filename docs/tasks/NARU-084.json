@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-084",
+  "previous": "NARU-083",
+  "base": "4d22bb0066ae87963d8d118487b16e23faa47427",
+  "status": "active",
+  "plan": {
+    "title": "Publish a fail-closed team CI decision from trusted GitHub metadata",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Require a completed successful worker and every expected job and step. Deny missing, duplicate, skipped, cancelled, timed-out and mixed attempts.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      },
+      {
+        "id": "AC-2",
+        "description": "Use a separate controller on the default branch. Check current PR state and latest run again before publishing, without executing PR code or trusting uploaded results.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      }
+    ],
+    "limitations": [
+      "The status requires a separate repository merge rule. Restrict status writers and workflow maintenance to trusted actors. Same-repository PRs targeting main only."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
