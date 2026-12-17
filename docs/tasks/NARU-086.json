@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "NARU-086",
+  "previous": "NARU-085",
+  "base": "b8b888bf9146e3ca6eddcb872ebfa46d3d7c068e",
+  "status": "active",
+  "plan": {
+    "title": "Ship v0.8.0 with bilingual team CI setup and release verification",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Publish English and Korean setup, troubleshooting, security assumptions and explicit enforcement limits. Exercise the reference decision with failure controls.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      },
+      {
+        "id": "AC-2",
+        "description": "Lock the trust split, event types, required jobs and checkout permissions of the shipped templates.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCIWorkflow"
+      },
+      {
+        "id": "AC-3",
+        "description": "Verify the release source, v0.7.0 round trip, six attestations, offline checks and public downloads.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseVerificationWorkflowContract"
+      }
+    ],
+    "limitations": [
+      "Source checkout integration for Go repositories. No automatic changes to repository settings, no installer and no claim of GitHub-hosted merge enforcement."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
