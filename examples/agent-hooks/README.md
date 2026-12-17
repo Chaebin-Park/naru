@@ -12,8 +12,8 @@ real agent session loads or enforces the hooks. Current live evidence and gaps
 are recorded in [verification](../../docs/verification.md).
 
 Claude uses `PreToolUse` tool-name matchers and a `Stop` event. The template
-covers `Write`, `Edit`, `NotebookEdit`, and `Bash`. Both handlers are synchronous;
-background hooks cannot block a tool or completion. See the
+covers `Write`, `Edit`, `NotebookEdit`, and `Bash`. Both handlers are synchronous,
+because background hooks cannot block a tool or completion. See the
 [Claude hook reference](https://code.claude.com/docs/en/hooks).
 
 Codex uses `Bash` for shell calls and `apply_patch` for patches. Both payloads
@@ -25,17 +25,17 @@ See the [Codex hook reference](https://learn.chatgpt.com/docs/hooks).
 ## Prepare the command
 
 Use a reviewed NARU binary available as `naru` on the agent process's `PATH`.
-Claude ignores project-level allow rules in untrusted workspaces even when hooks run. Use the normal workspace trust review, or explicit, narrowly scoped command-line allow rules for an authorized headless session; do not interpret a loaded hook as proof that check permissions are active. See [workspace trust and allow rules](https://code.claude.com/docs/en/permissions#project-allow-rules-and-workspace-trust).
+Claude ignores project-level allow rules in untrusted workspaces even when hooks run. Use the normal workspace trust review, or explicit, narrowly scoped command-line allow rules for an authorized headless session. Do not interpret a loaded hook as proof that check permissions are active. See [workspace trust and allow rules](https://code.claude.com/docs/en/permissions#project-allow-rules-and-workspace-trust).
 
 Check `command -v naru` in that environment, then run `naru status` from the
 intended project. A missing receipt is expected before the first `naru check`.
 An interactive terminal and a desktop app may inherit different paths.
 
 Keep the bare `naru` commands in both templates. Claude's optional allow rules
-cover `naru check` and `naru status`; an absolute binary path does not match
+cover `naru check` and `naru status`, and an absolute binary path does not match
 those rules. These permissions do not approve arbitrary shell commands, mode
 changes, hook installation, or trust changes. Review the project's check
-commands before permitting `naru check`: it runs those commands.
+commands before permitting `naru check`, because it runs those commands.
 
 ## Add hooks without replacing settings
 
@@ -53,7 +53,7 @@ commands before permitting `naru check`: it runs those commands.
    Codex configuration. Inspect other configuration layers for duplicate NARU
    hooks. Preserve existing Codex approval and sandbox settings.
 4. Validate the resulting JSON. Review the diff before saving it. Follow the
-   agent's normal hook reload and trust review flow; do not bypass trust or
+   agent's normal hook reload and trust review flow. Do not bypass trust or
    assume an already running session has loaded the changes.
 5. In a disposable project, explicitly verify missing, pass, stale, and
    `NOT VERIFIED` outcomes in each real agent before claiming live support.
@@ -61,14 +61,14 @@ commands before permitting `naru check`: it runs those commands.
    decisions in the verification record. Command replay alone is insufficient.
 
 Do not overwrite a whole settings file with an example. Do not add `async` to
-these handlers or pipe their output through a formatter: the exit code and
+these handlers or pipe their output through a formatter. The exit code and
 stdout/stderr form part of the gate contract.
 
 ## Remove only the integration you added
 
 Compare the current settings with your backup. Remove only the command handlers
 `naru gate pre-tool` and `naru gate stop` that you added. Keep other handlers in
-the same entry; remove an entry only when its handler array becomes empty.
+the same entry, and remove an entry only when its handler array becomes empty.
 Remove the two Claude allow rules only if this installation added them and
 they are no longer needed. Preserve unrelated keys, permissions, and hooks.
 Validate the JSON and review the diff, then reload through the agent's normal
@@ -88,5 +88,5 @@ Do not edit .naru records or change verification mode to manufacture a pass.
 
 This is an agent instruction, not automatic enforcement. The pre-tool guard is
 also a heuristic guardrail, not a filesystem security boundary. Keep CI as the
-authoritative shared check. NARU's no-progress escape reports `NOT VERIFIED`;
-it does not create passing evidence.
+authoritative shared check. NARU's no-progress escape reports `NOT VERIFIED`.
+It does not create passing evidence.

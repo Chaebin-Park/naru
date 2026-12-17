@@ -2,7 +2,14 @@
 
 [한국어](offline-release.ko.md) · [Production trust policy](release-trust.md)
 
-Use a trusted macOS or Linux host with Python 3.9+ and **GitHub CLI 2.96.0** on each side. This version is required because the export format and authority order were reviewed for it. Use a trusted PATH and a separately reviewed checkout containing both `scripts/offline-release.py` and `scripts/verify-release.py`. Run from that checkout. Never run tools supplied by the transfer medium.
+You prepare a verification kit on a connected host, carry it to a disconnected host and verify it there. Each side needs:
+
+- A trusted macOS or Linux host with Python 3.9+.
+- **GitHub CLI 2.96.0**. This version is required because the export format and authority order were reviewed for it.
+- A trusted PATH.
+- A separately reviewed checkout containing both `scripts/offline-release.py` and `scripts/verify-release.py`. Run every command from that checkout.
+
+Never run tools supplied by the transfer medium.
 
 ## 1. Approve the release
 
@@ -37,8 +44,16 @@ python3 -I -B scripts/offline-release.py verify \
   --kit "$received_kit" --root-sha256 "$root_sha256" --output "$verified"
 ```
 
-Require exit 0 and the success message. Use only files in the new output directory. The verifier checks the pinned root, the manifest first and every archive using the production policy, including repository ID `1443888618`. It compares all five SHA-256 entries against the verified bytes. Nothing is extracted or executed. Each archive is limited to 128 MiB and each evidence file to 8 MiB.
+Require exit 0 and the success message. Then use only files in the new output directory.
 
-If verification fails or is interrupted, discard partial output and use a fresh destination. Reconfirm the approval, tools and transferred bytes. Never bypass a failure by changing the expected digest or source to match received data. Offline checks cannot discover later revocations or trust changes. Refresh on a connected trusted host before each transfer and after any advisory, trust change or suspected compromise. Obtain a new approval before reuse.
+The verifier checks the pinned root, the manifest first and every archive using the production policy, including repository ID `1443888618`. It compares all five SHA-256 entries against the verified bytes. Nothing is extracted or executed. Each archive is limited to 128 MiB and each evidence file to 8 MiB.
+
+## If verification fails
+
+Discard partial output and use a fresh destination, also after an interruption. Reconfirm the approval, tools and transferred bytes. Never bypass a failure by changing the expected digest or source to match received data.
+
+## Keep the kit current
+
+Offline checks cannot discover later revocations or trust changes. Refresh on a connected trusted host before each transfer and after any advisory, trust change or suspected compromise. Obtain a new approval before reuse.
 
 The six GitHub release assets are unchanged in number. The kit is prepared locally and is not an additional signed asset.
