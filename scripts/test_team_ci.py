@@ -123,6 +123,22 @@ class Contract(unittest.TestCase):
         def evaluate():
             return ci.evaluate(db.__getitem__, REPO, 52, 21, HEAD, DEFINITION)
         self.assertEqual(evaluate()["target"]["head"], HEAD)
+        status = dict(context="naru/team-ci", state="success",
+                      target_url=f"https://github.com/{REPO}/actions/runs/21")
+        db[f"commits/{HEAD}/status?per_page=100"] = dict(sha=HEAD, statuses=[status])
+
+        def verify(old=BASE, new=MERGE):
+            return ci.verify_merge(db.__getitem__, REPO, 52, 7, old, new, DEFINITION)
+
+        self.assertEqual(verify()["run_id"], 21)
+        for old, new in ((HEAD, MERGE), (BASE, HEAD)):
+            with self.assertRaises(ValueError):
+                verify(old, new)
+        for state in ("failure", "pending", "error"):
+            status["state"] = state
+            with self.assertRaises(ValueError):
+                verify()
+        status["state"] = "success"
         for obj, key, bad in [(rows[0], "run_attempt", 3), (rows[0], "id", 22),
                               (entry, "mode", "120000"), (entry, "sha", HEAD),
                               (tree, "truncated", True)]:
@@ -130,6 +146,8 @@ class Contract(unittest.TestCase):
             obj[key] = bad
             with self.assertRaises(ValueError):
                 evaluate()
+            with self.assertRaises(ValueError):
+                verify()
             obj[key] = original
         run["status"] = "in_progress"
         self.assertIsNone(evaluate())

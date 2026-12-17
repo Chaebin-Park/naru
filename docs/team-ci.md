@@ -17,3 +17,20 @@ The controller uses the Actions jobs endpoint for one run attempt. Job names inc
 The [decision workflow](../examples/team-ci/naru-decision.yml) runs on the default branch after the worker starts and completes. It checks out only that trusted revision. It never runs PR code or consumes worker files. The controller reads Actions metadata, compares workflow blobs in Git trees, checks the two jobs and all their steps, and checks the latest attempt and PR again before reporting success.
 
 The commit status is `naru/team-ci`. Missing evidence, API errors, stale runs and partial retries cannot produce a new passing decision. Require this status on an up-to-date branch. Restrict who can write statuses and change workflows. A commit status is scoped to a SHA, not an atomic merge transaction. Avoid reusing one head across PRs and wait for the current decision after retries. This sample does not defend against administrators or writers who can forge a status, change trusted workflows or bypass repository rules.
+
+## Verify enforcement on a test mirror
+
+The [receive hook example](../examples/team-ci/receive.py) is for a disposable bare Git repository. It does not install a GitHub branch rule. The mirror starts with the exact PR base on `main`. Use a fresh mirror for each independent acceptance test.
+
+1. Keep reviewed copies of `receive.py`, `scripts/team_ci.py` and `naru-team.yml` together outside the writable repository. Use a trusted Python 3.10+ interpreter and GitHub CLI with read access to the test repository.
+2. Have the mirror's executable `hooks/pre-receive` run `python3 -I -B /trusted/receive.py OWNER/REPO REPOSITORY_ID PR_NUMBER` with those three arguments fixed by the administrator. Preserve Git's standard input and propagate the exit code.
+3. Fetch the test PR's `refs/pull/NUMBER/merge` commit. Push that exact commit to the mirror's `main`, never to the upstream branch. Only a single update to this ref is accepted.
+4. Compare the ref before and after. A stale candidate, changed workflow, missing status or cancelled check must leave it unchanged. Re-run all jobs and verify that the successful attempt advances it to the tested merge commit.
+
+The hook rechecks the current PR, status and underlying GitHub evidence before accepting an update. It is a test fixture for this one branch and PR. GitHub-hosted merges require their own enforcement.
+
+### Acceptance results on 2026-12-17
+
+A synthetic same-repository GitHub PR produced a passing decision. Removing the test job left a green format job but failed the decision. Cancelling both restored jobs failed the decision again. A full second attempt succeeded. The test PR merged with its expected head and the resulting tree matched the tested candidate.
+
+A disposable Git mirror separately rejected the old merge after a new push, the reduced workflow and the cancelled attempt. Its main ref advanced only after the full retry. The private test repository lacked access to GitHub branch protection. These results establish status publication and mirror enforcement, not GitHub-hosted merge blocking.

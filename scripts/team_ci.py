@@ -164,6 +164,26 @@ def evaluate(get, repo, repo_id, run_id, head, approved):
     return result
 
 
+def verify_merge(get, repository, repository_id, number, old, new, approved):
+    """Revalidate a proposed merge at a separate trusted Git receive boundary."""
+    require(positive(number), "invalid PR")
+    pr = get(f"pulls/{number}")
+    head = revision(pr["head"]["sha"])
+    require(pr["base"]["sha"] == revision(old) and pr["merge_commit_sha"] == revision(new),
+            "not the current merge candidate")
+    status = get(f"commits/{head}/status?per_page=100")
+    matches = [row for row in status["statuses"] if row["context"].lower() == "naru/team-ci"]
+    require(status["sha"] == head and len(matches) == 1 and matches[0]["state"] == "success",
+            "no successful team status for this head")
+    match = re.fullmatch(re.escape(f"https://github.com/{repository}/actions/runs/") + r"([1-9][0-9]*)",
+                         matches[0]["target_url"])
+    require(match, "unrecognized run URL")
+    result = evaluate(get, repository, repository_id, int(match[1]), head, approved)
+    require(result and result["target"]["number"] == number and result["target"]["base"] == old
+            and result["target"]["merge"] == new, "merge not approved")
+    return result
+
+
 def main():
     require(os.environ["GITHUB_EVENT_NAME"] == "workflow_run", "workflow_run required")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
