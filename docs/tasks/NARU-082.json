@@ -3,7 +3,7 @@
   "id": "NARU-082",
   "previous": "NARU-081.1",
   "base": "495458d79e92f17292bdccf0bf9b5aaab6d6cb60",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Define a trusted GitHub PR check contract",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Reference integration for GitHub.com and a reviewed Go workflow. Execution and publishing are separate tasks."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "eb29d5bc714f517087cf3fdbc7f58bf6f9ca2527",
+  "evidence": "cd20a36c9d1a1e2c5ca07a92ecee1ce89b8522490547dec6fe15af48e4b21632"
 }
