@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-085",
+  "previous": "NARU-084",
+  "base": "496fa3cbe01885b640dd4e64fcdb418605c8fb70",
+  "status": "active",
+  "plan": {
+    "title": "Exercise real PR decisions and enforce them at a test Git receive boundary",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "Validate a passing PR, a new head after success, a removed check, cancellation and a full retry. Demonstrate that rejected attempts cannot advance a protected Git ref.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      },
+      {
+        "id": "AC-2",
+        "description": "Test actual GitHub status output and link it to the reviewed merge candidate. Record the separate enforcement boundary and the limits of hosted branch protection.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestTeamCI"
+      }
+    ],
+    "limitations": [
+      "Synthetic test repositories only. Where GitHub branch protection is unavailable, use a disposable Git receive hook for enforcement and report the hosted limitation explicitly. Do not change production rules."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
