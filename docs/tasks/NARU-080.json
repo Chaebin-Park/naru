@@ -3,7 +3,7 @@
   "id": "NARU-080",
   "previous": "NARU-079",
   "base": "a674ed668a6f5ab70942d44e68837eb6f1d2165f",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Cover direct v0.4.0 upgrades and interrupted replacement recovery",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Simulate a staging process exiting before atomic replacement in a disposable project. No power-loss, installer or disk durability claims."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "4d47ad61eb74458d6f02930812f36302ebcb7387",
+  "evidence": "8ad716ae359f0321c5c68c20f3dc3224c06e62b0e7fabe3ece411232ae42ea39"
 }
