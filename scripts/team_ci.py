@@ -10,6 +10,46 @@ import re
 
 WORKFLOW = ".github/workflows/naru-team.yml"
 REQUIRED = ("format", "test")
+# Set trusted GitHub user IDs in the administrator-reviewed copy only.
+REVIEWERS = ()
+
+
+class PolicyError(ValueError):
+    """A bounded, public explanation suitable for the PR status."""
+
+
+def policy_changes(before, after):
+    def snapshot(entries):
+        result = {}
+        for entry in entries:
+            path = entry["path"]
+            if path in (".naru", "scripts/team_ci.py", ".github/workflows/naru-decision.yml") or path.startswith(".naru/"):
+                require(path not in result, "duplicate policy entry")
+                result[path] = [entry["mode"], revision(entry["sha"])]
+        return result
+
+    old, new = snapshot(before), snapshot(after)
+    return {path: dict(before=old.get(path), after=new.get(path))
+            for path in sorted(old.keys() | new.keys()) if old.get(path) != new.get(path)}
+
+
+def policy_review(t, changes, author, reviewers, rows):
+    if not reviewers or not all(positive(uid) for uid in reviewers):
+        raise PolicyError("Policy changed. Configure trusted reviewer IDs on main and re-run all jobs.")
+    if not isinstance(rows, list) or len(rows) >= 100:
+        raise PolicyError("Incomplete review history. Open a fresh PR and re-run all jobs.")
+    require(positive(author), "invalid author")
+    # GitHub returns reviews chronologically. Never fall back to an older vote.
+    for row in reversed(rows):
+        user = row["user"]
+        uid = user["id"]
+        if not positive(uid) or uid not in reviewers or uid == author or row["state"] == "COMMENTED":
+            continue
+        if (user["type"] == "User" and row["state"] == "APPROVED" and positive(row["id"])
+                and row["commit_id"] == t.head and row["body"] == "naru approve " + t.base):
+            return dict(entries=changes, reviewer_id=uid, review_id=row["id"])
+        break
+    raise PolicyError(f"Policy changed. Get a trusted approval with 'naru approve {t.base}' and re-run all jobs.")
 
 
 def require(condition, message):
@@ -143,15 +183,20 @@ def evaluate(get, repo, repo_id, run_id, head, approved):
     pr = get(f"pulls/{number}")
     merge = revision(pr["merge_commit_sha"])
     base = revision(pr["base"]["sha"])
+    before = get(f"git/trees/{base}?recursive=1")
+    after = get(f"git/trees/{merge}?recursive=1")
     t = target(repo, repo_id, number, "main", pr, get(f"git/commits/{merge}"), approved,
-               check_blob(get(f"git/trees/{base}?recursive=1"), approved),
-               check_blob(get(f"git/trees/{merge}?recursive=1"), approved))
+               check_blob(before, approved), check_blob(after, approved))
     require(t.head == head and positive(run["run_attempt"]), "stale PR")
     attempt = run["run_attempt"]
     if run["status"] != "completed":
         return None
     jobs = get(f"actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100")
     result = decide(t, run_id, attempt, workflow["id"], run, jobs)
+    changes = policy_changes(before["tree"], after["tree"])
+    if changes:
+        result["policy"] = policy_review(t, changes, pr["user"]["id"], REVIEWERS,
+                                         get(f"pulls/{number}/reviews?per_page=100"))
     latest = get(f"actions/workflows/naru-team.yml/runs?event=pull_request&head_sha={head}&per_page=1")
     rows = latest["workflow_runs"]
     require(len(rows) == 1 and rows[0]["id"] == run_id and rows[0]["run_attempt"] == attempt
@@ -207,12 +252,20 @@ def main():
     publish("pending", "Checking the current merge candidate")
     try:
         result = evaluate(get, repo, repo_id, run_id, head, Path(WORKFLOW).read_bytes())
+        if result and result["target"]["base"] != revision(os.environ["GITHUB_SHA"]):
+            raise PolicyError("Trusted base moved. Update the PR branch and re-run all jobs.")
+    except PolicyError as error:
+        publish("failure", str(error))
+        raise
     except (ValueError, TypeError, KeyError, OSError, subprocess.TimeoutExpired):
         publish("failure", "Evidence rejected. Inspect the decision and re-run all jobs.")
         raise
     if result is not None:
         print(json.dumps(result, sort_keys=True))
-        publish("success", "Verified format and tests for the current merge candidate")
+        message = "Verified format and tests"
+        if "policy" in result:
+            message += f"; policy approved by user ID {result['policy']['reviewer_id']}"
+        publish("success", message)
 
 
 if __name__ == "__main__":

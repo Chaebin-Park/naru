@@ -90,7 +90,7 @@ Use `naru status --json` for automation or `naru status --markdown` for a report
 - Linked worktrees share the hook. Avoid concurrent edits.
 - Only `install --force` replaces an unrelated regular hook without a backup.
 
-**CI.** CI should run its own checks against its own checkout. The [GitHub team CI example](docs/team-ci.md) checks the merge candidate and reports `naru/team-ci` for same-repository Go PRs. Configure a required status separately to block merges.
+**CI.** CI should run its own checks against its own checkout. The [GitHub team CI example](docs/team-ci.md) checks the merge candidate and reports `naru/team-ci` for same-repository Go PRs. Policy changes require a trusted review of the current head and base. Configure a required status separately to block merges.
 
 ## Bind execution context
 
@@ -159,7 +159,7 @@ Starting with v0.5.0, each verified archive includes `GO-COMPONENTS.json`. Compa
 
 For disconnected systems, use the [offline kit guide](docs/offline-release.md). The source scripts require GitHub CLI 2.96.0 and an independently authenticated root fingerprint.
 
-Upgrade notes: [v0.8.0](docs/release-notes-v0.8.0.md) · [v0.7.0](docs/release-notes-v0.7.0.md) · [v0.6.0](docs/release-notes-v0.6.0.md)
+Upgrade notes: [v0.9.0](docs/release-notes-v0.9.0.md) · [v0.8.0](docs/release-notes-v0.8.0.md) · [v0.7.0](docs/release-notes-v0.7.0.md) · [v0.6.0](docs/release-notes-v0.6.0.md)
 
 ### Support matrix
 

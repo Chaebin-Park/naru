@@ -2,9 +2,9 @@
 
 This document preserves the NARU-006 baseline from 2026-11-04 alongside dated feature additions and historical verification records. The original NARU-004 baseline was recorded against `a2cc4c0` plus NARU-001, and its historical verification result remains unchanged at the end of this guide. For the v0.3.0 platform and agent scope reviewed on 2026-12-01, see the [English](../README.md#downloads-and-support) and [Korean](../README.ko.md#다운로드와-지원-범위) support matrices. See [execution records](execution-records.md) for current schema, storage order, limits and recovery, the [glossary](glossary.md) for terms, and [verification](verification.md) for live agent evidence.
 
-## Team CI for GitHub (v0.8.0)
+## Team CI for GitHub (v0.9.0)
 
-The [source example](team-ci.md) checks Go PRs targeting `main` and publishes a commit status from a separate trusted workflow. It does not change local receipts, add a CLI command or enable repository merge restrictions.
+The [source example](team-ci.md) checks Go PRs targeting `main` and publishes a commit status from a separate trusted workflow. Policy changes require an authorized review tied to the current head and base. Re-run all jobs after review changes. It does not change local receipts, add a CLI command or enable repository merge restrictions.
 
 ## Offline release verification (NARU-078)
 

@@ -6,6 +6,12 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+
+- The [team CI controller](docs/team-ci.md) checks policy approvals against trusted reviewer IDs and the current PR revisions. It reports the reviewer or recovery steps on the PR and records affected Git entries. Configure reviewers before upgrading and re-run all jobs after review changes.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

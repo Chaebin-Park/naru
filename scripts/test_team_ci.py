@@ -1,6 +1,7 @@
 import hashlib
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -107,6 +108,61 @@ class Contract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci.decide(*args)
 
+    def test_policy_review(self):
+        change = {".naru/config.yaml": {"before": None, "after": ["100644", HEAD]}}
+        review = dict(id=15, user=dict(id=42, type="User"), state="APPROVED",
+                      commit_id=HEAD, body="naru approve " + BASE)
+
+        def check(rows, reviewers=(42,), author=9):
+            return ci.policy_review(self.target(), change, author, reviewers, rows)
+
+        self.assertEqual(check([review]), dict(entries=change, reviewer_id=42, review_id=15))
+        comment = dict(review, state="COMMENTED", id=16)
+        self.assertEqual(check([review, comment]), check([review]))
+        for patch in [dict(commit_id=BASE), dict(body="naru approve " + HEAD), dict(body=None),
+                      dict(user=dict(id=42, type="Bot")), dict(user=dict(id=4, type="User")),
+                      dict(state="DISMISSED"), dict(state="CHANGES_REQUESTED"), dict(id=True)]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                check([dict(review, **patch)])
+        for rows in ([], [review]*100, [review, dict(comment, state="DISMISSED")],
+                     [review, dict(comment, state="CHANGES_REQUESTED")]):
+            with self.assertRaises(ValueError):
+                check(rows)
+        for allowed, author in (((), 9), ((42,), 42), ((True,), 9)):
+            with self.assertRaises(ValueError):
+                check([review], allowed, author)
+
+    def test_policy_paths(self):
+        for path in (".naru/config.yaml", ".naru", "scripts/team_ci.py",
+                     ".github/workflows/naru-decision.yml"):
+            entry = dict(path=path, mode="100644", sha=HEAD, type="blob")
+            for left, right in (([], [entry]), ([entry], []), ([entry], [dict(entry, sha=BASE)]),
+                                ([entry], [dict(entry, mode="120000")])):
+                self.assertIn(path, ci.policy_changes(left, right))
+            self.assertFalse(ci.policy_changes([entry], [entry]))
+        self.assertFalse(ci.policy_changes([], [dict(entry, path="README.md")]))
+
+    def test_policy_status(self):
+        event = dict(repository=dict(id=52, full_name=REPO, default_branch="main"),
+                     workflow_run=self.execution()[-2])
+        env = dict(GITHUB_EVENT_NAME="workflow_run", GITHUB_REPOSITORY=REPO,
+                   GITHUB_REPOSITORY_ID="52", GITHUB_EVENT_PATH="event", GITHUB_SHA=BASE)
+        with patch.dict(ci.os.environ, env), patch.object(Path, "read_text", return_value=ci.json.dumps(event)), \
+                patch.object(Path, "read_bytes", return_value=DEFINITION), patch.object(ci, "api") as api, \
+                patch.object(ci, "evaluate") as evaluate, patch("builtins.print"):
+            evaluate.return_value = dict(target=dict(base=BASE), policy=dict(reviewer_id=42))
+            ci.main()
+            self.assertEqual(api.call_args.args[0], f"repos/{REPO}/statuses/{HEAD}")
+            self.assertIn("42", api.call_args.args[1]["description"])
+            evaluate.return_value["target"]["base"] = MERGE
+            with self.assertRaises(ci.PolicyError):
+                ci.main()
+            self.assertEqual(api.call_args.args[1]["state"], "failure")
+            evaluate.side_effect = ci.PolicyError("Approval required. Re-run all jobs.")
+            with self.assertRaises(ci.PolicyError):
+                ci.main()
+            self.assertEqual(api.call_args.args[1]["description"], str(evaluate.side_effect))
+
     def test_trusted_lookup(self):
         *_, run, response = self.completed()
         sha = hashlib.sha1(b"blob 15\0"+DEFINITION, usedforsecurity=False).hexdigest()
@@ -149,6 +205,22 @@ class Contract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify()
             obj[key] = original
+        self.pr["user"] = dict(id=9)
+        db[f"git/trees/{MERGE}?recursive=1"] = dict(truncated=False, tree=[
+            entry, dict(entry, path=".naru/config.yaml")])
+        reviews = []
+        db["pulls/7/reviews?per_page=100"] = reviews
+        with self.assertRaisesRegex(ci.PolicyError, "re-run all jobs"):
+            evaluate()
+        reviews.append(dict(id=15, user=dict(id=42, type="User"), state="APPROVED",
+                            commit_id=HEAD, body="naru approve " + BASE))
+        with self.assertRaises(ci.PolicyError):
+            verify()
+        with patch.object(ci, "REVIEWERS", (42,)):
+            self.assertEqual(verify()["policy"]["reviewer_id"], 42)
+            reviews[0]["state"] = "DISMISSED"
+            with self.assertRaises(ci.PolicyError):
+                verify()
         run["status"] = "in_progress"
         self.assertIsNone(evaluate())
 

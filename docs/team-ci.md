@@ -24,6 +24,18 @@ Use a Go module with `main` as the default branch. Draft PRs, forks and merge qu
 
 If the status is missing, check paths, permissions, branch and draft state. For a stuck pending status, inspect both workflows for API errors or interruptions. After fixing a failure, re-run **all** worker jobs and wait for a fresh decision.
 
+## Approve a policy change
+
+Changes under `.naru/`, to `scripts/team_ci.py` or to `.github/workflows/naru-decision.yml` require a separate review. This includes deletion, renaming and mode changes. The worker definition must still match exactly.
+
+1. Before installation, set `REVIEWERS` in the trusted controller to a tuple of numeric GitHub user IDs, for example `(12345,)`. Replace the example ID. Apply the same list to the trusted mirror copy. The empty default blocks policy changes. A PR cannot grant itself permission.
+2. A listed human other than the PR author checks the diff and chooses **Approve**. Enter exactly `naru approve BASE_SHA` as the review body. Replace `BASE_SHA` with the full 40-character base revision shown in the failure status. The review must target the current head.
+3. Re-run **all jobs** of the worker. Check the status for the reviewer ID. The decision log includes the review ID, PR revisions and each affected Git path with its old and new mode and object ID.
+
+The latest non-comment review by an eligible reviewer controls the decision. A dismissal or request for changes invalidates the previous approval. At 100 reviews or more, open a fresh PR because the controller reads one page. Keep reviewer accounts and workflow permissions under administrator control.
+
+Reviews and dismissals do not trigger this workflow. Re-run after either event. A published success can outlive a dismissal. The mirror checks reviews again at receive time. GitHub users must enforce review requirements separately.
+
 ## Worker evidence
 
 The [worker template](../examples/team-ci/naru-team.yml) targets Go modules on GitHub-hosted Ubuntu. Two jobs start independently, check the clean merge checkout and run `gofmt -l .` or `go test -count=1 ./...`. Neither job needs repository secrets, persistent credentials, a writable token or a shared cache. Do not run untrusted code on a self-hosted runner.
