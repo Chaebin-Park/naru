@@ -3,7 +3,7 @@
   "id": "NARU-081.1",
   "previous": "NARU-081",
   "base": "dab078d0f69c758261282e192418b85e3b3e9de9",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Improve readability and navigation across public Markdown guides",
     "profile": "code-v1",
@@ -28,6 +28,6 @@
       "Editorial work only. Preserve contributor and agent rules, historical release notes, commands and runtime behavior."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "67452d2751a1cb2f9658d5bb006b19eec4a67264",
+  "evidence": "959f57338b90d33d6f8984f951a18526a5bf5d1eea2398d9bfcfcfbded7d0934"
 }
