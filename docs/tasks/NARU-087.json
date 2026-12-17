@@ -3,7 +3,7 @@
   "id": "NARU-087",
   "previous": "NARU-086",
   "base": "0c00ad782d5f2ae91fff954b2836a7b52ed42f18",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Require current policy approval in team CI and publish v0.9.0",
     "profile": "code-v1",
@@ -28,6 +28,6 @@
       "Source example only. Review changes require a full rerun. No changes to GitHub branch settings or claims of hosted enforcement."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "fe44522867d637365fd8affa4b51271f0ede4129",
+  "evidence": "6e74381becba6db9ecf63e0f137b1c4e11a166d28354a642126ea0a9870f4e14"
 }
