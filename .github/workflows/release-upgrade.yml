@@ -1,0 +1,36 @@
+name: Published release upgrade and rollback
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-upgrade.yml
+      - scripts/release_upgrade.py
+      - scripts/upgrade-digests.json
+      - scripts/test_release_upgrade.py
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, target: linux_amd64}
+          - {runner: ubuntu-24.04-arm, target: linux_arm64}
+          - {runner: macos-15-intel, target: darwin_amd64}
+          - {runner: macos-15, target: darwin_arm64}
+          - {runner: windows-2025, target: windows_amd64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify published archives and exercise both directions
+        shell: bash
+        run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" -I -B scripts/test_release_upgrade.py
+          "$py" -I -B scripts/release_upgrade.py --target "${{ matrix.target }}"

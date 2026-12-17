@@ -91,6 +91,12 @@ skips or failures. [Verified source and limits](docs/windows-verification.md#ver
 [Completion and recovery contract](docs/windows-launcher.md#product-integration-w2) ·
 [Acceptance requirements](docs/windows-verification.md#windows-product-acceptance-w2)
 
+### Test an upgrade and rollback
+
+Run `python3 -I -B scripts/release_upgrade.py --target darwin_arm64` from a reviewed checkout. Choose the matching target from the [native workflow](.github/workflows/release-upgrade.yml). You need Python 3.10+, Git and sh on PATH. On Windows use Python and Git Bash.
+
+The script downloads the published v0.5.0 and v0.6.0 archives and checks both against [reviewed SHA-256 digests](scripts/upgrade-digests.json) before execution. Use `--archives DIR` to supply both archives locally. The test swaps binaries in a temporary Git project, checks successful and failed receipts in both directions, changes inputs and verifies recovery. It checks that configuration and the existing hook stay intact. It leaves your installation alone. Results apply only to this release pair.
+
 ## Contribute
 
 See the [contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The project is distributed under the [MIT License](LICENSE).

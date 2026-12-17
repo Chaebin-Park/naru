@@ -91,6 +91,12 @@ Job Object 소유권 관리에 연결합니다. 셸이 종료되었더라도 남
 [완료 판정과 복구](docs/windows-launcher.md#product-integration-w2) ·
 [검증 완료 조건](docs/windows-verification.md#windows-product-acceptance-w2)
 
+### 업그레이드와 롤백 시험
+
+검토한 저장소에서 `python3 -I -B scripts/release_upgrade.py --target darwin_arm64`를 실행하세요. [플랫폼별 워크플로](.github/workflows/release-upgrade.yml)에서 현재 환경에 맞는 대상 이름을 선택하세요. PATH에 Python 3.10 이상과 Git, sh가 필요합니다. Windows에서는 Python과 Git Bash를 사용하세요.
+
+스크립트는 v0.5.0과 v0.6.0의 공개 압축 파일을 받아 두 파일 모두 [검토된 SHA-256 값](scripts/upgrade-digests.json)과 일치해야 실행합니다. 두 파일이 이미 있다면 `--archives DIR`로 폴더를 지정하세요. 임시 Git 프로젝트에서 실행 파일을 교체하며 성공·실패 기록의 호환성, 입력 변경 감지와 복구, 설정 및 기존 훅 보존을 확인합니다. 설치된 프로그램은 변경하지 않습니다. 결과는 이 두 버전에만 적용됩니다.
+
 ## 기여
 
 [기여 안내](CONTRIBUTING.md)와 [변경 이력](CHANGELOG.md)을 참고하세요. [MIT 라이선스](LICENSE)로 배포합니다.

@@ -17,6 +17,10 @@ func TestReleaseVerification(t *testing.T) {
 	runReleaseTests(t, "test_verify_release.py")
 }
 
+func TestReleaseUpgrade(t *testing.T) {
+	runReleaseTests(t, "test_release_upgrade.py")
+}
+
 func TestOfflineReleaseKit(t *testing.T) {
 	runReleaseTests(t, "test_offline_release.py")
 }
