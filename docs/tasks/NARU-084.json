@@ -3,7 +3,7 @@
   "id": "NARU-084",
   "previous": "NARU-083",
   "base": "4d22bb0066ae87963d8d118487b16e23faa47427",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Publish a fail-closed team CI decision from trusted GitHub metadata",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "The status requires a separate repository merge rule. Restrict status writers and workflow maintenance to trusted actors. Same-repository PRs targeting main only."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "a6c3cd228b2be20fa3d5c9058daca6f1e7d074d3",
+  "evidence": "0b16d8cb6f123fbb2d501423271c36164217ce1ad279c94a6a2676c0e6ae5616"
 }
