@@ -51,5 +51,35 @@ class Contract(unittest.TestCase):
                 self.target()
 
 
+    def execution(self):
+        t = self.target()
+        run = dict(id=21, run_attempt=2, workflow_id=11, path=ci.WORKFLOW,
+                   event="pull_request", head_sha=HEAD, repository=dict(id=52),
+                   head_repository=dict(id=52), pull_requests=[self.pr])
+        jobs = [dict(name=t.job(key), id=i, run_id=21, run_attempt=2, head_sha=HEAD)
+                for i, key in enumerate(ci.REQUIRED, 1)]
+        return t, 21, 2, 11, run, dict(total_count=2, jobs=jobs)
+
+    def test_run_identity(self):
+        report = ci.evidence(*self.execution())
+        self.assertEqual(report["jobs"], {"format": 1, "test": 2})
+        self.assertEqual(report["target"]["merge"], MERGE)
+        for field, value in (("id", 19), ("run_attempt", 1), ("workflow_id", 8),
+                             ("path", "other"), ("event", "push"), ("head_sha", BASE),
+                             ("repository", dict(id=3)), ("pull_requests", [])):
+            args = self.execution()
+            args[-2][field] = value
+            with self.assertRaises(ValueError):
+                ci.evidence(*args)
+
+    def test_job_identity(self):
+        for field, value in (("run_id", 8), ("id", 2), ("head_sha", BASE), ("run_attempt", 1),
+                             ("name", self.target().job("test")), ("name", "old merge")):
+            args = self.execution()
+            args[-1]["jobs"][0][field] = value
+            with self.assertRaises(ValueError):
+                ci.evidence(*args)
+
+
 if __name__ == "__main__":
     unittest.main()
