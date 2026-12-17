@@ -1,4 +1,4 @@
-"""Exercise the pinned public release pair in a disposable native Git project."""
+"""Exercise the pinned public releases in a disposable native Git project."""
 
 import argparse
 import hashlib
@@ -8,13 +8,15 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
 import zipfile
 
 PINS = json.loads(Path(__file__).with_name("upgrade-digests.json").read_text())
-VERSIONS = ("0.5.0", "0.6.0")
+BASELINES = ("0.4.0", "0.5.0")
+CURRENT = "0.6.0"
 BASE = "https://github.com/Chaebin-Park/naru/releases/download"
 LIMIT = 32 * 1024 * 1024
 
@@ -59,7 +61,21 @@ def verify_status(raw, expected):
             and report["satisfied"] is (expected == "pass"), f"expected {expected}: {report}")
 
 
-def exercise(root, old, new):
+def interrupt_stage(active, incoming):
+    # Exit a disposable writer after a partial write, before replacing the live file.
+    staged = active.with_name("incoming")
+    previous = active.read_bytes()
+    prefix = incoming[:len(incoming) // 2]
+    writer = ("import os, sys, pathlib; "
+              "pathlib.Path(sys.argv[1]).write_bytes(sys.stdin.buffer.read()); os._exit(73)")
+    result = subprocess.run([sys.executable, "-I", "-B", "-c", writer, staged],
+                            input=prefix, timeout=30)
+    require(result.returncode == 73 and staged.read_bytes() == prefix
+            and active.read_bytes() == previous, "interrupted staging changed active binary")
+    print("interrupted staging preserved active binary")
+
+
+def exercise(root, baseline, old, new):
     project = root / "project"
     project.mkdir()
     active = root / ("naru.exe" if os.name == "nt" else "naru")
@@ -77,7 +93,7 @@ def exercise(root, old, new):
     config = project / ".naru/config.yaml"
     config.parent.mkdir()
     config.write_bytes(b"version: 1\ndefault_mode: m\nmodes: {m: [c]}\nchecks:\n  c:\n"
-                       b"    inputs: [in.txt]\n    timeout: 10s\n    run: 'test $(cat in.txt) != bad'\n")
+                       b"    inputs: [in.txt]\n    timeout: 10s\n    run: 'test \"$(cat in.txt)\" != bad'\n")
     hook = project / ".git/hooks/pre-push"
     hook.parent.mkdir(exist_ok=True)
     hook.write_bytes(b"#!/bin/sh\n# Existing hook\nexit 0\n")
@@ -93,6 +109,7 @@ def exercise(root, old, new):
     def swap(data, version):
         staged = root / "incoming"
         staged.write_bytes(data)
+        require(staged.read_bytes() == data, "incomplete staged executable")
         staged.chmod(0o700)
         staged.replace(active)
         require(active.read_bytes() == data and run(active, "version").strip() ==
@@ -104,11 +121,13 @@ def exercise(root, old, new):
         require(snapshot() == preserved, "config or hook changed")
         print("status", state)
 
-    swap(old, VERSIONS[0])
+    swap(old, baseline)
     status("missing")
     run(active, "check", "c")
     status("pass")
-    swap(new, VERSIONS[1])
+    interrupt_stage(active, new)
+    status("pass")
+    swap(new, CURRENT)
     status("pass")
     run(active, "check", "c")
     status("pass")
@@ -116,19 +135,24 @@ def exercise(root, old, new):
     status("stale")
     run(active, "check", "c", code=1)
     status("fail")
-    swap(old, VERSIONS[0])
+    swap(old, baseline)
     status("fail")
     source.write_bytes(b"original\n")
     status("stale")
     run(active, "check", "c")
     status("pass")
-    swap(new, VERSIONS[1])
-    status("pass")
+    source.write_bytes(b"edited before upgrade\n")
+    swap(new, CURRENT)
+    status("stale")
     run(active, "check", "c")
     status("pass")
-    swap(old, VERSIONS[0])
+    interrupt_stage(active, old)
     status("pass")
-    source.write_bytes(b"changed\n")
+    swap(old, baseline)
+    status("pass")
+    swap(new, CURRENT)
+    source.write_bytes(b"edited before rollback\n")
+    swap(old, baseline)
     status("stale")
     run(active, "check", "c")
     status("pass")
@@ -140,9 +164,11 @@ def main():
     parser.add_argument("--archives", type=Path, help="use local archives without downloading")
     args = parser.parse_args()
     require(args.target == native_target(), "runner target mismatch")
-    old, new = [binary(v, args.target, args.archives) for v in VERSIONS]
-    with tempfile.TemporaryDirectory() as temp:
-        exercise(Path(temp), old, new)
+    binaries = {v: binary(v, args.target, args.archives) for v in (*BASELINES, CURRENT)}
+    for baseline in BASELINES:
+        with tempfile.TemporaryDirectory() as temp:
+            exercise(Path(temp), baseline, binaries[baseline], binaries[CURRENT])
+        print("PASS baseline", baseline, "to", CURRENT, args.target)
     print("PASS upgrade and rollback", args.target)
 
 

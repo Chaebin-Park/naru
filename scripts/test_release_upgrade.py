@@ -11,8 +11,8 @@ SPEC.loader.exec_module(upgrade)
 
 
 class ReleaseUpgrade(unittest.TestCase):
-    def test_release_pair(self):
-        self.assertEqual(tuple(upgrade.PINS), ("0.5.0", "0.6.0"))
+    def test_releases(self):
+        self.assertEqual(tuple(upgrade.PINS), ("0.4.0", "0.5.0", "0.6.0"))
         for version, pins in upgrade.PINS.items():
             targets = ["darwin_arm64", "darwin_amd64", "linux_arm64", "linux_amd64"]
             expected = {f"naru_{version}_{t}.tar.gz" for t in targets}
@@ -26,7 +26,7 @@ class ReleaseUpgrade(unittest.TestCase):
             with patch("sys.argv", args):
                 with self.assertRaises(FileNotFoundError):
                     upgrade.main()
-                for name in upgrade.PINS["0.5.0"]:
+                for name in upgrade.PINS["0.4.0"]:
                     (Path(temp) / name).write_bytes(b"substitute")
                 with self.assertRaisesRegex(ValueError, "digest mismatch"):
                     upgrade.main()
@@ -34,6 +34,14 @@ class ReleaseUpgrade(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "target mismatch"):
                     upgrade.main()
             exercise.assert_not_called()
+
+    def test_interrupted_writer(self):
+        with tempfile.TemporaryDirectory() as temp:
+            active = Path(temp) / "active"
+            active.write_bytes(b"old")
+            upgrade.interrupt_stage(active, b"new data")
+            self.assertEqual(active.read_bytes(), b"old")
+            self.assertEqual((Path(temp) / "incoming").read_bytes(), b"new ")
 
     def test_status_must_agree(self):
         for state in ("missing", "fail", "stale", "pass"):

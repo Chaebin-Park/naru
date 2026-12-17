@@ -1,4 +1,11 @@
 {
+  "0.4.0": {
+    "naru_0.4.0_darwin_amd64.tar.gz": "33cd282b7e11f8a774c0ea4ee1673fbb684238bf20d8915bb9b82f5a682efd56",
+    "naru_0.4.0_darwin_arm64.tar.gz": "e8c0c9d0d958e659b67f5f69ce6df3102f592847fd8bb1aacf0375daf467de7c",
+    "naru_0.4.0_linux_amd64.tar.gz": "9310787f4f2f2b5396c01cdf31a4e59d6f83acadb16529129d21e43ceb51ccf9",
+    "naru_0.4.0_linux_arm64.tar.gz": "b568807b687f77384f7576b0a282e60f1d9ebf3d5f0c774d3489caca718d4a60",
+    "naru_0.4.0_windows_amd64.zip": "c27cff3df76ad0da344c9273e2d9fb913ec686c75ee06b4aaba9adb53f3178b5"
+  },
   "0.5.0": {
     "naru_0.5.0_darwin_amd64.tar.gz": "fd17964ae059b31a73bc00ac11f668565b5cd6db2d595135cfeed1a17232e6af",
     "naru_0.5.0_darwin_arm64.tar.gz": "4aaeb07ae0a619c30351f756fe39504f89d7199b05257edea44236dae57de3d8",
