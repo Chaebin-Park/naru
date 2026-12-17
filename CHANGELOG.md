@@ -6,6 +6,16 @@ All notable changes to naru are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+
+- A [team CI example](docs/team-ci.md) for same-repository Go PRs on GitHub. It binds format and test outcomes to the reviewed workflow, PR revisions and one run attempt. The trusted controller publishes `naru/team-ci`. Configure merge restrictions separately.
+
+### Changed
+
+- Reorganized the English and Korean quick starts, recovery guides, pack instructions and verification records. Existing CLI behavior and archive contents are unchanged in format.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

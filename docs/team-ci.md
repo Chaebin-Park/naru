@@ -1,10 +1,28 @@
 # Team CI for GitHub
 
+[한국어](team-ci.ko.md)
+
 The reference contract supports open, non-draft pull requests within one repository. A trusted controller reads the repository name and numeric ID, PR number, target branch and two parent commits from GitHub. The candidate must be the merge commit with the base first and PR head second.
 
 The controller compares the exact bytes of `.github/workflows/naru-team.yml` at the base and merge candidate with an independently reviewed copy. Its SHA-256 identifies the definition. Changing or removing either required job (`format` or `test`) in a PR cannot authorize that change. Review workflow changes separately.
 
 The job identity includes the PR number, base, head and merge commit. This contract alone does not configure a required status or prevent a merge.
+
+## Install in a test repository
+
+Use a Go module with `main` as the default branch. Draft PRs, forks and merge queues are outside the sample. Copy these files from a reviewed source checkout. The binary archives do not include them.
+
+| Source | Destination |
+| --- | --- |
+| [Worker](../examples/team-ci/naru-team.yml) | `.github/workflows/naru-team.yml` |
+| [Decision](../examples/team-ci/naru-decision.yml) | `.github/workflows/naru-decision.yml` |
+| [Controller](../scripts/team_ci.py) | `scripts/team_ci.py` |
+
+1. Review all three files and land them together on the trusted default branch. Grant status write access only to the decision job.
+2. Open a test PR. Confirm that both checks pass and the head receives the `naru/team-ci` status.
+3. Require this status and an up-to-date branch in your repository rules. Try a failing PR and verify that merging is blocked before relying on the integration.
+
+If the status is missing, check paths, permissions, branch and draft state. For a stuck pending status, inspect both workflows for API errors or interruptions. After fixing a failure, re-run **all** worker jobs and wait for a fresh decision.
 
 ## Worker evidence
 
