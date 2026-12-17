@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "NARU-080",
+  "previous": "NARU-079",
+  "base": "a674ed668a6f5ab70942d44e68837eb6f1d2165f",
+  "status": "active",
+  "plan": {
+    "title": "Cover direct v0.4.0 upgrades and interrupted replacement recovery",
+    "profile": "code-v1",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "description": "On five native targets verify the published v0.4.0 and v0.5.0 baselines against v0.6.0. Preserve config, hooks and prior binary across partial staging, retry, check failure and rollback.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseUpgrade"
+      },
+      {
+        "id": "AC-2",
+        "description": "Reject stale passes across both swaps, verify interrupted staging never activates partial bytes and check retry with the approved archive. Document coverage and limits.",
+        "test": "github.com/Chaebin-Park/naru/internal/cli/TestReleaseUpgrade"
+      }
+    ],
+    "limitations": [
+      "Simulate a staging process exiting before atomic replacement in a disposable project. No power-loss, installer or disk durability claims."
+    ]
+  },
+  "implementation": "",
+  "evidence": ""
+}
