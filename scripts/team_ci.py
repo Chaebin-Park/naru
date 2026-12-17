@@ -2,6 +2,10 @@
 
 from dataclasses import asdict, dataclass
 import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
 import re
 
 WORKFLOW = ".github/workflows/naru-team.yml"
@@ -85,3 +89,111 @@ def evidence(t, run_id, attempt, workflow_id, run, response):
                 and job["head_sha"] == t.head, "mixed execution evidence")
         ids[key] = job["id"]
     return dict(target=asdict(t), workflow_id=workflow_id, run_id=run_id, attempt=attempt, jobs=ids)
+
+
+def successful(item):
+    return item["status"] == "completed" and item["conclusion"] == "success"
+
+
+def decide(t, run_id, attempt, workflow_id, run, response):
+    result = evidence(t, run_id, attempt, workflow_id, run, response)
+    require(successful(run), "worker did not succeed")
+    for job in response["jobs"]:
+        require(successful(job), "required job did not succeed")
+        steps = job["steps"]
+        require(all(successful(step) for step in steps), "incomplete step")
+        names = [step["name"] for step in steps]
+        for name in ("Checkout candidate", "Prepare Go", "Verify candidate", "Run check"):
+            require(names.count(name) == 1, "required step missing or duplicated")
+    return result
+
+
+def api(path, data=None):
+    cmd = ["gh", "api", "--hostname", "github.com", path]
+    if data is not None:
+        cmd.extend(["--input", "-"])
+    p = subprocess.run(cmd, input=json.dumps(data) if data is not None else "",
+                       text=True, capture_output=True, timeout=30)
+    require(p.returncode == 0, "GitHub API request failed")
+    return json.loads(p.stdout)
+
+
+def check_blob(tree, approved):
+    # Contents endpoints can dereference symlinks. Require the actual regular blob.
+    require(tree["truncated"] is False, "incomplete Git tree")
+    matches = [entry for entry in tree["tree"] if entry["path"] == WORKFLOW]
+    require(len(matches) == 1 and matches[0]["mode"] == "100644"
+            and matches[0]["type"] == "blob", "missing or redirected workflow")
+    header = f"blob {len(approved)}\0".encode()
+    require(matches[0]["sha"] == hashlib.sha1(header + approved, usedforsecurity=False).hexdigest(),
+            "workflow definition changed")
+    return approved
+
+
+def evaluate(get, repo, repo_id, run_id, head, approved):
+    run = get(f"actions/runs/{run_id}")
+    require(run["head_sha"] == head and run["path"] == WORKFLOW
+            and run["event"] == "pull_request", "unexpected workflow")
+    workflow = get("actions/workflows/naru-team.yml")
+    require(workflow["path"] == WORKFLOW and workflow["state"] == "active"
+            and workflow["id"] == run["workflow_id"], "inactive or wrong workflow")
+    refs = run["pull_requests"]
+    require(len(refs) == 1 and positive(refs[0]["number"]), "ambiguous PR")
+    number = refs[0]["number"]
+    pr = get(f"pulls/{number}")
+    merge = revision(pr["merge_commit_sha"])
+    base = revision(pr["base"]["sha"])
+    t = target(repo, repo_id, number, "main", pr, get(f"git/commits/{merge}"), approved,
+               check_blob(get(f"git/trees/{base}?recursive=1"), approved),
+               check_blob(get(f"git/trees/{merge}?recursive=1"), approved))
+    require(t.head == head and positive(run["run_attempt"]), "stale PR")
+    attempt = run["run_attempt"]
+    if run["status"] != "completed":
+        return None
+    jobs = get(f"actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100")
+    result = decide(t, run_id, attempt, workflow["id"], run, jobs)
+    latest = get(f"actions/workflows/naru-team.yml/runs?event=pull_request&head_sha={head}&per_page=1")
+    rows = latest["workflow_runs"]
+    require(len(rows) == 1 and rows[0]["id"] == run_id and rows[0]["run_attempt"] == attempt
+            and successful(rows[0]), "run has been superseded")
+    current = get(f"pulls/{number}")
+    require(current["state"] == "open" and not current["draft"]
+            and current["base"]["sha"] == base and current["base"]["ref"] == "main"
+            and current["head"]["sha"] == head and current["merge_commit_sha"] == merge,
+            "PR moved during verification")
+    return result
+
+
+def main():
+    require(os.environ["GITHUB_EVENT_NAME"] == "workflow_run", "workflow_run required")
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    repo = os.environ["GITHUB_REPOSITORY"]
+    repo_id = int(os.environ["GITHUB_REPOSITORY_ID"])
+    require(event["repository"]["id"] == repo_id and event["repository"]["full_name"] == repo
+            and event["repository"]["default_branch"] == "main", "unexpected repository")
+    worker = event["workflow_run"]
+    head = revision(worker["head_sha"])
+    run_id = worker["id"]
+    require(positive(run_id) and worker["path"] == WORKFLOW and worker["event"] == "pull_request"
+            and worker["head_repository"]["id"] == repo_id, "unexpected worker")
+
+    def publish(state, message):
+        api(f"repos/{repo}/statuses/{head}", dict(state=state, context="naru/team-ci",
+            description=message, target_url=f"https://github.com/{repo}/actions/runs/{run_id}"))
+
+    def get(path):
+        return api(f"repos/{repo}/{path}")
+
+    publish("pending", "Checking the current merge candidate")
+    try:
+        result = evaluate(get, repo, repo_id, run_id, head, Path(WORKFLOW).read_bytes())
+    except (ValueError, TypeError, KeyError, OSError, subprocess.TimeoutExpired):
+        publish("failure", "Evidence rejected. Inspect the decision and re-run all jobs.")
+        raise
+    if result is not None:
+        print(json.dumps(result, sort_keys=True))
+        publish("success", "Verified format and tests for the current merge candidate")
+
+
+if __name__ == "__main__":
+    main()
