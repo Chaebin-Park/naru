@@ -3,7 +3,7 @@
   "id": "NARU-086",
   "previous": "NARU-085",
   "base": "b8b888bf9146e3ca6eddcb872ebfa46d3d7c068e",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Ship v0.8.0 with bilingual team CI setup and release verification",
     "profile": "code-v1",
@@ -28,6 +28,6 @@
       "Source checkout integration for Go repositories. No automatic changes to repository settings, no installer and no claim of GitHub-hosted merge enforcement."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "e13a358ba1f116511ee921b9bd7f29157db72e18",
+  "evidence": "22d7c2654b1e2dd2fa78a6de4ff1f4ac9774d724d6d37d3841b76c04d8a684c3"
 }
