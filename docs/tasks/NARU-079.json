@@ -3,7 +3,7 @@
   "id": "NARU-079",
   "previous": "NARU-078",
   "base": "aa385db9d7b736bceb876ae80f10e165f38e0a42",
-  "status": "active",
+  "status": "completed",
   "plan": {
     "title": "Verify native upgrades and rollbacks between published v0.5.0 and v0.6.0 archives",
     "profile": "code-v1",
@@ -23,6 +23,6 @@
       "Binary replacement in a disposable Git project only. No installer, production checkout mutation, automatic update or release publication."
     ]
   },
-  "implementation": "",
-  "evidence": ""
+  "implementation": "20caf26b97e9a802f100371950116559a60566e6",
+  "evidence": "fbd19f6cf428ff31cdf79e144e76cd3e683396d2e0447834892ed5192e42df11"
 }
